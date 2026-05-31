@@ -1,0 +1,223 @@
+# Goal
+
+Build a system where a developer can simulate backend architectures in Spring Boot and see them dynamically rendered and executed in a React Flow UI, with zero manual UI coding.
+
+# Core Principles
+
+* Flow topology is defined by backend JSON (nodes + edges)
+* Interaction is defined by OpenAPI (`operationId`)
+* OpenAPI is **generated exclusively from Swagger annotations on Spring Boot controllers**
+* Runtime behavior is event-driven via Spring `ApplicationEventPublisher`
+* UI is a generic renderer (React Flow + JSON Schema forms)
+* No reflection, no UI-specific backend code
+
+# Backend Responsibilities (Spring Boot)
+
+## 0. OpenAPI Generation (MANDATORY)
+
+* Use Swagger/OpenAPI annotations on Spring controllers:
+
+  * `@Operation(operationId = "...")`
+  * `@RequestBody`
+  * `@Schema`
+* OpenAPI spec must be exposed at:
+
+  * `/v3/api-docs`
+* The OpenAPI contract is the **single source of truth** for:
+
+  * request schemas
+  * endpoints
+  * operationIds
+
+❗ Constraints:
+
+* Every manual action endpoint MUST define a unique `operationId`
+* No manual JSON schema duplication anywhere else
+* No custom contract layer
+
+---
+
+## 1. Expose Flow Definition
+
+GET /flow
+
+Returns:
+
+* nodes (id, type, operationId optional)
+* edges (source, target)
+
+---
+
+## 2. Event-Driven Execution
+
+Use `ApplicationEventPublisher`:
+
+* ManualActionResultEvent
+* SystemActionStartedEvent
+* SystemActionCompletedEvent
+
+Each event contains:
+
+* source node id
+* result type
+* next action type (manual/system)
+* optional payload
+
+---
+
+## 3. WebSocket Publisher
+
+* Listen to Spring events
+* Push updates to UI:
+
+  * edge activation (data flowing)
+  * node state changes
+  * next action trigger
+
+---
+
+# Frontend Responsibilities (React)
+
+## 1. Graph Rendering
+
+* Use React Flow
+* Nodes:
+
+  * manualAction node
+  * systemAction node
+* Edges:
+
+  * animated when active
+
+---
+
+## 2. OpenAPI Integration (CRITICAL)
+
+* Fetch `/v3/api-docs` on startup
+
+* Build:
+  operationId → { path, method, requestBodySchema }
+
+* This mapping is the ONLY way to:
+
+  * discover endpoints
+  * generate forms
+
+❗ No hardcoded endpoints allowed
+
+---
+
+## 3. Manual Action Execution
+
+When node.type == manual:
+
+1. Resolve operation via `operationId`
+2. Extract requestBody schema from OpenAPI
+3. Generate form dynamically
+4. On submit:
+
+   * call resolved endpoint
+
+---
+
+## 4. WebSocket Runtime Updates
+
+* Receive events
+* Update:
+
+  * edge animations
+  * node states
+  * trigger next action
+
+---
+
+# Runtime Behavior
+
+## Manual Action
+
+1. User submits form
+2. Backend processes request
+3. Backend publishes event:
+
+   * next action = system OR manual
+
+## System Action
+
+1. UI receives "started"
+2. UI shows processing state
+3. Backend executes process
+4. Backend publishes "completed"
+5. UI updates flow
+
+---
+
+## Transition Logic
+
+* Fully driven by backend events
+* UI does not decide flow
+
+---
+
+# Data Contracts
+
+## Flow JSON
+
+{
+"nodes": [
+{
+"id": "classification",
+"type": "manual",
+"operationId": "classifyProduct"
+},
+{
+"id": "normalization",
+"type": "system"
+}
+],
+"edges": [
+{ "source": "classification", "target": "normalization" }
+]
+}
+
+---
+
+## WebSocket Event
+
+{
+"type": "ACTION_RESULT",
+"source": "classification",
+"next": {
+"nodeId": "normalization",
+"type": "system"
+},
+"status": "STARTED | COMPLETED"
+}
+
+---
+
+# Constraints
+
+* `operationId` is the ONLY link between UI and backend
+* OpenAPI must be generated via Swagger annotations (no manual spec)
+* No schema duplication outside OpenAPI
+* UI must be generic (no hardcoded flows or forms)
+* Backend owns flow logic entirely
+* UI only renders + reacts
+
+---
+
+# Final Outcome
+
+A developer can:
+
+* annotate Spring controllers
+* expose flow JSON
+* publish events
+
+And automatically:
+
+* see the architecture rendered as a graph
+* interact with manual steps via generated forms (from OpenAPI)
+* observe system processes and transitions in real time
+
+No frontend changes required.
