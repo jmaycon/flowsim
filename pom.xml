@@ -132,7 +132,6 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
-					<skip>true</skip>
 					<excludes>
 						<exclude>
 							<groupId>org.projectlombok</groupId>
@@ -140,6 +139,17 @@
 						</exclude>
 					</excludes>
 				</configuration>
+				<executions>
+					<execution>
+						<id>repackage</id>
+						<goals>
+							<goal>repackage</goal>
+						</goals>
+						<configuration>
+							<skip>true</skip>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>com.diffplug.spotless</groupId>
@@ -170,10 +180,15 @@
 					<plugin>
 						<groupId>org.springframework.boot</groupId>
 						<artifactId>spring-boot-maven-plugin</artifactId>
-						<configuration>
-							<skip>false</skip>
-							<mainClass>agents.orchestrator.OrchestratorApplication</mainClass>
-						</configuration>
+						<executions>
+							<execution>
+								<id>repackage</id>
+								<configuration>
+									<skip>false</skip>
+									<mainClass>agents.orchestrator.OrchestratorApplication</mainClass>
+								</configuration>
+							</execution>
+						</executions>
 					</plugin>
 				</plugins>
 			</build>
@@ -185,10 +200,15 @@
 					<plugin>
 						<groupId>org.springframework.boot</groupId>
 						<artifactId>spring-boot-maven-plugin</artifactId>
-						<configuration>
-							<skip>false</skip>
-							<mainClass>agents.agents.detective.DetectiveAgent</mainClass>
-						</configuration>
+						<executions>
+							<execution>
+								<id>repackage</id>
+								<configuration>
+									<skip>false</skip>
+									<mainClass>agents.agents.detective.DetectiveAgent</mainClass>
+								</configuration>
+							</execution>
+						</executions>
 					</plugin>
 				</plugins>
 			</build>
@@ -200,10 +220,15 @@
 					<plugin>
 						<groupId>org.springframework.boot</groupId>
 						<artifactId>spring-boot-maven-plugin</artifactId>
-						<configuration>
-							<skip>false</skip>
-							<mainClass>agents.agents.investigator.InvestigatorAgent</mainClass>
-						</configuration>
+						<executions>
+							<execution>
+								<id>repackage</id>
+								<configuration>
+									<skip>false</skip>
+									<mainClass>agents.agents.investigator.InvestigatorAgent</mainClass>
+								</configuration>
+							</execution>
+						</executions>
 					</plugin>
 				</plugins>
 			</build>
@@ -215,10 +240,15 @@
 					<plugin>
 						<groupId>org.springframework.boot</groupId>
 						<artifactId>spring-boot-maven-plugin</artifactId>
-						<configuration>
-							<skip>false</skip>
-							<mainClass>agents.agents.security.SecuritySystemAgent</mainClass>
-						</configuration>
+						<executions>
+							<execution>
+								<id>repackage</id>
+								<configuration>
+									<skip>false</skip>
+									<mainClass>agents.agents.security.SecuritySystemAgent</mainClass>
+								</configuration>
+							</execution>
+						</executions>
 					</plugin>
 				</plugins>
 			</build>
@@ -230,10 +260,15 @@
 					<plugin>
 						<groupId>org.springframework.boot</groupId>
 						<artifactId>spring-boot-maven-plugin</artifactId>
-						<configuration>
-							<skip>false</skip>
-							<mainClass>agents.agents.museum.staff.MuseumStaffAgent</mainClass>
-						</configuration>
+						<executions>
+							<execution>
+								<id>repackage</id>
+								<configuration>
+									<skip>false</skip>
+									<mainClass>agents.agents.museum.staff.MuseumStaffAgent</mainClass>
+								</configuration>
+							</execution>
+						</executions>
 					</plugin>
 				</plugins>
 			</build>
