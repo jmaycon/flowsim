@@ -14,6 +14,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -164,6 +165,7 @@ public class OrchestrationService {
 	}
 
 	@EventListener
+	@Async
 	public void onInvestigationStarted(InvestigationStartedEvent event) {
 		log.info("Flow event intercepted for node: {}", event.nodeId());
 	}
@@ -176,6 +178,7 @@ public class OrchestrationService {
 	}
 
 	@EventListener
+	@Async
 	public void onDeductionCompleted(DeductionCompletedEvent event) {
 		log.info("Flow event intercepted for node: {}", event.nodeId());
 	}

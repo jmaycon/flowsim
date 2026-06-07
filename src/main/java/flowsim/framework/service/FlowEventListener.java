@@ -11,6 +11,7 @@ import flowsim.framework.model.Node;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -26,6 +27,7 @@ public class FlowEventListener {
 	private final FlowTopologyProvider flowTopology;
 
 	@EventListener
+	@Async
 	public void handleStartEvent(FlowEvent.StartEvent start) {
 		var event = start.started();
 		log.info("Framework reactive start tracking: Processing FlowEvent for node {}", event.nodeId());
@@ -33,6 +35,7 @@ public class FlowEventListener {
 	}
 
 	@EventListener
+	@Async
 	public void handleEndEvent(FlowEvent.EndEvent end) {
 		var event = end.started();
 		String label = getNodeLabel(event.nodeId());
@@ -41,6 +44,7 @@ public class FlowEventListener {
 	}
 
 	@EventListener
+	@Async
 	public void handleErrorEvent(FlowEvent.ErrorEvent error) {
 		var event = error.started();
 		String label = getNodeLabel(event.nodeId());
@@ -55,6 +59,7 @@ public class FlowEventListener {
 	}
 
 	@EventListener
+	@Async
 	public void handleManualActionResult(ManualActionResultEvent event) {
 		// Manual actions are special start points
 		String label = getNodeLabel(event.nodeId());
@@ -63,11 +68,13 @@ public class FlowEventListener {
 	}
 
 	@EventListener
+	@Async
 	public void handleSystemActionStarted(SystemActionStartedEvent event) {
 		webSocketService.broadcastNodeStateChange(event.nodeId(), "STARTED");
 	}
 
 	@EventListener
+	@Async
 	public void handleSystemActionCompleted(SystemActionCompletedEvent event) {
 		String label = getNodeLabel(event.nodeId());
 		webSocketService.broadcastActionResult(event.nodeId(), label, event.nextNodeId(), "COMPLETED",
