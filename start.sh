@@ -63,9 +63,9 @@ echo "========================================================="
 echo "         Flowsim Services Startup Orchestrator           "
 echo "========================================================="
 echo "Choose services to start:"
-echo "1) Flowsim react UI only"
+echo "1) all"
 echo "2) mcp + flow sim uiagents"
-echo "3) all"
+echo "3) Flowsim react UI only"
 echo "4) Exit"
 echo "---------------------------------------------------------"
 read -p "Select option(s) [1-4, separated by commas]: " options
@@ -79,6 +79,12 @@ for opt in "${ADDR[@]}"; do
   case $opt in
     1)
       started_ui=1
+      started_investigator=1
+      started_museum_staff=1
+      started_security=1
+      started_detective=1
+      started_orchestrator=1
+      requires_compilation=1
       ;;
     2)
       started_ui=1
@@ -90,12 +96,6 @@ for opt in "${ADDR[@]}"; do
       ;;
     3)
       started_ui=1
-      started_investigator=1
-      started_museum_staff=1
-      started_security=1
-      started_detective=1
-      started_orchestrator=1
-      requires_compilation=1
       ;;
     4)
       echo "Exiting."
