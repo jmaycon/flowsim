@@ -1,3 +1,167 @@
+# application.yaml (single file, multi-profile)
+
+# =========================
+# Common defaults (all agents)
+# =========================
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,mappings
+  endpoint:
+    health:
+      probes:
+        enabled: true
 spring:
-  application:
-    name: flowsim
+  main:
+    web-application-type: reactive
+  jpa:
+    open-in-view: false
+  ai:
+    ollama:
+      base-url: ${SPRING_AI_OLLAMA_BASEURL:http://localhost:11434}
+      chat:
+        options:
+          model: llama3.1:8b-instruct-q8_0
+          temperature: 0.2
+# =========================
+# Detective (Sherlock Holmes)
+# Activate with: --spring.profiles.active=agent.detective
+# =========================
+---
+server.port: 30010
+spring:
+  application.name: detective
+  config:
+    activate:
+      on-profile: detective
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: detective.sherlock
+        type: ASYNC           # reactive app
+        capabilities:
+          tool: true
+          resource: false
+        annotation-scanner:
+          enabled: true
+        # (optional) sse endpoints; defaults shown for clarity
+        sse-endpoint: /sse
+        sse-message-endpoint: /mcp/message
+# =========================
+# Investigator (Dr. Watson)
+# Activate with: --spring.profiles.active=agent.investigator
+# =========================
+---
+server.port: 30011
+spring:
+  application.name: investigator
+  config:
+    activate:
+      on-profile: investigator
+  ai:
+    mcp:
+      server:
+        enabled: true
+        stdio: false
+        name: mcp-investigator-watson
+        type: ASYNC
+        sse-endpoint: /sse
+        sse-message-endpoint: /mcp/message
+        capabilities:
+          tool: true
+          resource: false
+        annotation-scanner:
+          enabled: true
+# =========================
+# Museum Staff (Marco persona)
+# Activate with: --spring.profiles.active=agent.museum-staff
+# =========================
+---
+server.port: 30012
+spring:
+  application.name: museum-staff
+  config:
+    activate:
+      on-profile: museum-staff
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: museum.staff
+        type: ASYNC
+        capabilities:
+          tool: true
+          resource: false
+        annotation-scanner:
+          enabled: true
+
+
+# =========================
+# Security System (Guard)
+# Activate with: --spring.profiles.active=agent.security
+# =========================
+---
+server.port: 30013
+spring:
+  application.name: security
+  config:
+    activate:
+      on-profile: security
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: security.system_guard
+        type: ASYNC
+        capabilities:
+          tool: true
+          resource: false
+        annotation-scanner:
+          enabled: true
+
+# =========================
+# Orchestrator Interaction Entry Point
+# Activate with: --spring.profiles.active=orchestrator
+# =========================
+---
+server.port: 8080
+spring:
+  main:
+    web-application-type: servlet
+  application.name: orchestrator
+  config:
+    activate:
+      on-profile: orchestrator
+  ai:
+    ollama:
+      base-url: ${SPRING_AI_OLLAMA_BASEURL:http://localhost:11434}
+      chat:
+        options:
+          model: llama3.1:8b-instruct-q8_0
+          temperature: 0.2
+    mcp:
+      server:
+        enabled: false
+      client:
+        enabled: false
+        type: ASYNC
+        tool-callback:
+          enabled: true       # expose remote tools to ChatClient
+        sse:
+          connections:
+            sherlock:
+              url: http://localhost:30010
+              sse-endpoint: /sse
+            watson:
+              url: http://localhost:30011
+              sse-endpoint: /sse
+            museum-staff:
+              url: http://localhost:30012
+              sse-endpoint: /sse
+            security:
+              url: http://localhost:30013
+              sse-endpoint: /sse

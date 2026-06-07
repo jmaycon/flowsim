@@ -1,0 +1,17 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="MuseumStaffAgent" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
+    <option name="ACTIVE_PROFILES" value="museum-staff" />
+    <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
+    <module name="flowsim" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="agents.agents.museum.staff.MuseumStaffAgent" />
+    <extension name="coverage">
+      <pattern>
+        <option name="PATTERN" value="agents.agents.museum.staff.*" />
+        <option name="ENABLED" value="true" />
+      </pattern>
+    </extension>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

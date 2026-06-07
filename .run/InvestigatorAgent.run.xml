@@ -1,0 +1,17 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="InvestigatorAgent" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
+    <option name="ACTIVE_PROFILES" value="investigator" />
+    <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
+    <module name="flowsim" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="agents.agents.investigator.InvestigatorAgent" />
+    <extension name="coverage">
+      <pattern>
+        <option name="PATTERN" value="agents.agents.investigator.*" />
+        <option name="ENABLED" value="true" />
+      </pattern>
+    </extension>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

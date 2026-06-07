@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Orchestrator Agent Dashboard</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<!-- Premium fonts: Inter for UI/chat and Fira Code for code blocks -->
+	<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+	<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+	<style>
+		:root {
+			--bg-primary: #171717; /* ChatGPT dark background */
+			--bg-secondary: #212121; /* ChatGPT sidebar background */
+			--bg-card: #2f2f2f;
+			--border-color: rgba(255, 255, 255, 0.08);
+			--text-primary: #eceec9; /* Soft off-white */
+			--text-primary-real: #f4f4f4;
+			--text-secondary: #b4b4b4;
+			--accent: #10a37f; /* ChatGPT signature green */
+			--accent-glow: rgba(16, 163, 127, 0.2);
+			--accent-blue: #3b82f6;
+			--success: #10a37f;
+			--danger: #ef4444;
+			--radius: 12px;
+			--radius-bubble: 18px;
+			--font-sans: 'Inter', sans-serif;
+			--font-mono: 'Fira Code', monospace;
+		}
+
+		* {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+		}
+
+		body {
+			font-family: var(--font-sans);
+			background-color: var(--bg-primary);
+			color: var(--text-primary-real);
+			display: flex;
+			height: 100vh;
+			overflow: hidden;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		/* Sidebar / Dashboard Panel */
+		.sidebar {
+			width: 320px;
+			background-color: var(--bg-secondary);
+			border-right: 1px solid var(--border-color);
+			display: flex;
+			flex-direction: column;
+			height: 100%;
+			flex-shrink: 0;
+			transition: all 0.3s ease;
+		}
+
+		.sidebar-header {
+			padding: 20px;
+			border-bottom: 1px solid var(--border-color);
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+		}
+
+		.sidebar-title-row {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			width: 100%;
+		}
+
+		.sidebar-header h1 {
+			font-size: 16px;
+			font-weight: 600;
+			color: var(--text-primary-real);
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+
+		.status-badge {
+			padding: 4px 8px;
+			border-radius: 12px;
+			font-size: 10px;
+			font-weight: 500;
+			display: flex;
+			align-items: center;
+			gap: 4px;
+		}
+
+		.status-connected {
+			background: rgba(16, 163, 127, 0.15);
+			color: var(--success);
+		}
+
+		.status-disconnected {
+			background: rgba(239, 68, 68, 0.15);
+			color: var(--danger);
+		}
+
+		.status-dot {
+			width: 5px;
+			height: 5px;
+			border-radius: 50%;
+			background-color: currentColor;
+		}
+
+		.sidebar-content {
+			flex: 1;
+			overflow-y: auto;
+			padding: 20px;
+			display: flex;
+			flex-direction: column;
+			gap: 24px;
+		}
+
+		.sidebar-content::-webkit-scrollbar {
+			width: 4px;
+		}
+
+		.sidebar-content::-webkit-scrollbar-thumb {
+			background-color: rgba(255, 255, 255, 0.1);
+			border-radius: 2px;
+		}
+
+		.section-title {
+			font-size: 11px;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 0.8px;
+			color: var(--text-secondary);
+			margin-bottom: 12px;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+
+		/* Tool List */
+		.tool-list {
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+		}
+
+		.tool-card {
+			background-color: rgba(255, 255, 255, 0.02);
+			border: 1px solid var(--border-color);
+			border-radius: 8px;
+			padding: 12px 14px;
+			transition: all 0.2s ease;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+		}
+
+		.tool-card:hover {
+			background-color: rgba(255, 255, 255, 0.04);
+			border-color: rgba(255, 255, 255, 0.15);
+		}
+
+		.tool-info {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.tool-name {
+			font-size: 13px;
+			font-weight: 500;
+			margin-bottom: 2px;
+			color: var(--text-primary-real);
+			text-overflow: ellipsis;
+			overflow: hidden;
+			white-space: nowrap;
+		}
+
+		.tool-desc {
+			font-size: 11px;
+			color: var(--text-secondary);
+			line-height: 1.3;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+		}
+
+		/* Toggle Switch */
+		.switch {
+			position: relative;
+			display: inline-block;
+			width: 34px;
+			height: 18px;
+			flex-shrink: 0;
+		}
+
+		.switch input {
+			opacity: 0;
+			width: 0;
+			height: 0;
+		}
+
+		.slider {
+			position: absolute;
+			cursor: pointer;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			background-color: rgba(255, 255, 255, 0.15);
+			transition: .2s;
+			border-radius: 18px;
+		}
+
+		.slider:before {
+			position: absolute;
+			content: "";
+			height: 12px;
+			width: 12px;
+			left: 3px;
+			bottom: 3px;
+			background-color: #fff;
+			transition: .2s;
+			border-radius: 50%;
+		}
+
+		input:checked + .slider {
+			background-color: var(--accent);
+		}
+
+		input:checked + .slider:before {
+			transform: translateX(16px);
+		}
+
+		/* Prompt Container */
+		.prompt-container {
+			background-color: rgba(0, 0, 0, 0.15);
+			border: 1px solid var(--border-color);
+			border-radius: 8px;
+			padding: 12px;
+			font-family: var(--font-mono);
+			font-size: 10px;
+			line-height: 1.4;
+			color: var(--text-secondary);
+			white-space: pre-wrap;
+			max-height: 200px;
+			overflow-y: auto;
+		}
+
+		.prompt-container::-webkit-scrollbar {
+			width: 3px;
+		}
+
+		.prompt-container::-webkit-scrollbar-thumb {
+			background-color: rgba(255, 255, 255, 0.05);
+		}
+
+		/* Main Chat Area */
+		.chat-area {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			background-color: var(--bg-primary);
+			position: relative;
+		}
+
+		.chat-header {
+			height: 60px;
+			border-bottom: 1px solid var(--border-color);
+			display: flex;
+			align-items: center;
+			padding: 0 24px;
+			background-color: rgba(23, 23, 23, 0.95);
+			backdrop-filter: blur(10px);
+			z-index: 10;
+		}
+
+		.chat-header h2 {
+			font-size: 14px;
+			font-weight: 500;
+			color: var(--text-secondary);
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+
+		.chat-messages-container {
+			flex: 1;
+			overflow-y: auto;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			width: 100%;
+		}
+
+		.chat-messages {
+			width: 100%;
+			max-width: 760px;
+			padding: 40px 24px;
+			display: flex;
+			flex-direction: column;
+			gap: 32px;
+		}
+
+		.chat-messages-container::-webkit-scrollbar {
+			width: 8px;
+		}
+
+		.chat-messages-container::-webkit-scrollbar-thumb {
+			background-color: rgba(255, 255, 255, 0.1);
+			border-radius: 4px;
+		}
+
+		.message {
+			display: flex;
+			gap: 20px;
+			width: 100%;
+			animation: fadeIn 0.2s ease-out;
+		}
+
+		@keyframes fadeIn {
+			from { opacity: 0; transform: translateY(6px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+
+		.message-user {
+			/* ChatGPT style user messages: aligned right or centered? In ChatGPT, user and assistant messages both start from left, user has slightly different background or no bubble, just aligned on right side of a bubble wrapper */
+			justify-content: flex-end;
+		}
+
+		.message-assistant {
+			justify-content: flex-start;
+		}
+
+		.avatar {
+			width: 30px;
+			height: 30px;
+			border-radius: 50%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-weight: 600;
+			font-size: 11px;
+			flex-shrink: 0;
+			border: 1px solid var(--border-color);
+		}
+
+		.avatar-user {
+			background-color: #5437db;
+			color: #fff;
+		}
+
+		.avatar-assistant {
+			background-color: var(--accent);
+			color: #fff;
+		}
+
+		.message-content {
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+			max-width: 85%;
+		}
+
+		.message-user .message-content {
+			align-items: flex-end;
+		}
+
+		.message-sender {
+			font-size: 11px;
+			font-weight: 600;
+			color: var(--text-secondary);
+			margin-left: 2px;
+		}
+
+		.message-bubble {
+			padding: 12px 18px;
+			border-radius: var(--radius-bubble);
+			font-size: 14px;
+			line-height: 1.6;
+			white-space: pre-wrap;
+		}
+
+		.message-user .message-bubble {
+			background-color: #2f2f2f; /* ChatGPT gray pill for user */
+			color: var(--text-primary-real);
+			border-bottom-right-radius: 4px;
+		}
+
+		.message-assistant .message-bubble {
+			background-color: transparent; /* Clean text alignment, no background bubble for assistant */
+			color: var(--text-primary-real);
+			padding-left: 0;
+			padding-right: 0;
+		}
+
+		/* Feedback notification styled as tidy logging line */
+		.message-feedback {
+			align-self: center;
+			width: 100%;
+			max-width: 760px;
+			padding: 8px 12px;
+			font-size: 11px;
+			color: var(--accent);
+			background: rgba(16, 163, 127, 0.04);
+			border-left: 3px solid var(--accent);
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			margin: 10px 0;
+			border-radius: 4px;
+			animation: fadeIn 0.2s ease-out;
+		}
+
+		/* Input container */
+		.chat-input-container {
+			width: 100%;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			padding: 0 24px 24px;
+			background-image: linear-gradient(180deg, rgba(23, 23, 23, 0), var(--bg-primary) 50%);
+		}
+
+		.chat-input-wrapper {
+			width: 100%;
+			max-width: 760px;
+			position: relative;
+			background-color: var(--bg-card);
+			border: 1px solid var(--border-color);
+			border-radius: 26px;
+			padding: 6px 12px;
+			display: flex;
+			align-items: center;
+			transition: border-color 0.2s ease;
+		}
+
+		.chat-input-wrapper:focus-within {
+			border-color: rgba(255, 255, 255, 0.2);
+		}
+
+		.chat-input {
+			flex: 1;
+			background: none;
+			border: none;
+			outline: none;
+			color: var(--text-primary-real);
+			font-size: 14px;
+			padding: 10px 12px;
+			font-family: var(--font-sans);
+		}
+
+		.chat-input::placeholder {
+			color: var(--text-secondary);
+		}
+
+		.send-button {
+			width: 32px;
+			height: 32px;
+			border-radius: 50%;
+			background-color: var(--text-primary-real);
+			color: var(--bg-primary);
+			border: none;
+			outline: none;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			transition: opacity 0.2s ease;
+		}
+
+		.send-button:hover {
+			opacity: 0.9;
+		}
+
+		.send-button:disabled {
+			background-color: rgba(255, 255, 255, 0.08);
+			color: rgba(255, 255, 255, 0.2);
+			cursor: not-allowed;
+		}
+
+		/* Live Typing Indicator */
+		.typing-indicator {
+			display: flex;
+			align-items: center;
+			gap: 4px;
+			padding: 4px 8px;
+		}
+
+		.typing-dot {
+			width: 5px;
+			height: 5px;
+			border-radius: 50%;
+			background-color: var(--text-secondary);
+			animation: bounce 1.4s infinite ease-in-out both;
+		}
+
+		.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+		.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+		@keyframes bounce {
+			0%, 80%, 100% { transform: scale(0); }
+			40% { transform: scale(1.0); }
+		}
+
+		/* Quick placeholder */
+		.chat-placeholder {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			height: 100%;
+			color: var(--text-secondary);
+			gap: 12px;
+			text-align: center;
+			padding: 40px;
+			margin-top: 15vh;
+		}
+
+		.chat-placeholder i {
+			font-size: 36px;
+			color: var(--accent);
+			margin-bottom: 8px;
+		}
+
+		.chat-placeholder h3 {
+			font-weight: 500;
+			font-size: 18px;
+			color: var(--text-primary-real);
+		}
+
+		.chat-placeholder p {
+			font-size: 13px;
+			max-width: 320px;
+			line-height: 1.5;
+		}
+	</style>
+</head>
+<body>
+
+	<!-- Left Panel: Sidebar / Tool Selection Dashboard -->
+	<div class="sidebar">
+		<div class="sidebar-header">
+			<div class="sidebar-title-row">
+				<h1><i class="fa-solid fa-layer-group"></i> Registry</h1>
+				<div id="connection-badge" class="status-badge status-disconnected">
+					<span class="status-dot"></span>
+					<span id="connection-status">Connecting</span>
+				</div>
+			</div>
+		</div>
+
+		<div class="sidebar-content">
+			<!-- Tool Registry Manager -->
+			<div>
+				<div class="section-title"><i class="fa-solid fa-toggle-on"></i> Enabled Tools</div>
+				<div id="tool-list" class="tool-list">
+					<!-- Dynamically loaded tool cards -->
+				</div>
+			</div>
+
+			<!-- System Prompt Viewer -->
+			<div>
+				<div class="section-title"><i class="fa-solid fa-align-left"></i> System Prompt</div>
+				<div id="prompt-definition" class="prompt-container">Loading template...</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Right Panel: ChatGPT-Style Live Chat Window -->
+	<div class="chat-area">
+		<div class="chat-header">
+			<h2><i class="fa-solid fa-bolt"></i> Case Orchestrator</h2>
+		</div>
+
+		<div class="chat-messages-container" id="messages-container">
+			<div class="chat-messages" id="chat-messages">
+				<div class="chat-placeholder" id="chat-placeholder">
+					<i class="fa-solid fa-compass"></i>
+					<div>
+						<h3>How can I assist you?</h3>
+						<p>Toggle active tools in the side menu to customize agent capabilities during this session.</p>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="chat-input-container">
+			<form id="chat-form" onsubmit="sendMessage(event)" style="width: 100%; display: flex; justify-content: center;">
+				<div class="chat-input-wrapper">
+					<input type="text" id="user-input" class="chat-input" placeholder="Send a message..." autocomplete="off" required>
+					<button type="submit" id="send-btn" class="send-button">
+						<i class="fa-solid fa-arrow-up"></i>
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<script>
+		let stompClient = null;
+		let isConnecting = false;
+		let currentAssistantMessageElement = null;
+
+		// Load Tools and Prompts from Backend REST Endpoints
+		async function fetchTools() {
+			try {
+				const res = await fetch('/api/orchestrator/tools');
+				const tools = await res.json();
+				const list = document.getElementById('tool-list');
+				list.innerHTML = '';
+				
+				tools.forEach(tool => {
+					const card = document.createElement('div');
+					card.className = 'tool-card';
+					card.innerHTML = `
+						<div class="tool-info">
+							<div class="tool-name">${tool.name}</div>
+							<div class="tool-desc">${tool.description}</div>
+						</div>
+						<label class="switch">
+							<input type="checkbox" ${tool.enabled ? 'checked' : ''} onchange="toggleTool('${tool.name}', this.checked)">
+							<span class="slider"></span>
+						</label>
+					`;
+					list.appendChild(card);
+				});
+			} catch (err) {
+				console.error("Failed to load tools:", err);
+			}
+		}
+
+		async function fetchPrompt() {
+			try {
+				const res = await fetch('/api/orchestrator/prompt');
+				const prompt = await res.text();
+				document.getElementById('prompt-definition').textContent = prompt;
+			} catch (err) {
+				console.error("Failed to load prompt:", err);
+			}
+		}
+
+		async function toggleTool(name, enable) {
+			const endpoint = `/api/orchestrator/tools/${name}/${enable ? 'enable' : 'disable'}`;
+			try {
+				await fetch(endpoint, { method: 'POST' });
+			} catch (err) {
+				console.error("Failed to toggle tool status:", err);
+			}
+		}
+
+		// STOMP WebSocket Client setup
+		function connectWebSocket() {
+			if (isConnecting) return;
+			isConnecting = true;
+
+			const badge = document.getElementById('connection-badge');
+			const statusText = document.getElementById('connection-status');
+
+			const brokerURL = `ws://${window.location.host}/ws`;
+			stompClient = new StompJs.Client({
+				brokerURL: brokerURL,
+				reconnectDelay: 5000,
+				heartbeatIncoming: 4000,
+				heartbeatOutgoing: 4000,
+			});
+
+			stompClient.onConnect = (frame) => {
+				isConnecting = false;
+				badge.className = 'status-badge status-connected';
+				statusText.textContent = 'Connected';
+				console.log('Connected to WebSocket server');
+
+				// Subscribe to real-time chat streaming tokens
+				stompClient.subscribe('/topic/chat-responses', (message) => {
+					const payload = JSON.parse(message.body);
+					handleStreamMessage(payload);
+				});
+			};
+
+			stompClient.onDisconnect = () => {
+				isConnecting = false;
+				badge.className = 'status-badge status-disconnected';
+				statusText.textContent = 'Disconnected';
+				console.log('Disconnected from WebSocket server');
+			};
+
+			stompClient.onStompError = (frame) => {
+				isConnecting = false;
+				badge.className = 'status-badge status-disconnected';
+				statusText.textContent = 'Error';
+				console.error('STOMP protocol error:', frame);
+			};
+
+			stompClient.activate();
+		}
+
+		// Handle live token stream
+		function handleStreamMessage(payload) {
+			const chatContainer = document.getElementById('chat-messages');
+			const containerWrapper = document.getElementById('messages-container');
+
+			if (payload.text) {
+				// Clean up quick feedback message styles
+				if (payload.text.includes('[Feedback]')) {
+					createSystemFeedbackMessage(payload.text.replace(/\[Feedback\]\s*/g, ''));
+					return;
+				}
+
+				if (!currentAssistantMessageElement) {
+					// Create new assistant response element matching ChatGPT tidy styling
+					const msgDiv = document.createElement('div');
+					msgDiv.className = 'message message-assistant';
+					msgDiv.innerHTML = `
+						<div class="avatar avatar-assistant"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+						<div class="message-content">
+							<span class="message-sender">Assistant</span>
+							<div class="message-bubble"></div>
+						</div>
+					`;
+					chatContainer.appendChild(msgDiv);
+					currentAssistantMessageElement = msgDiv.querySelector('.message-bubble');
+				}
+				
+				// Append stream token
+				currentAssistantMessageElement.textContent += payload.text;
+				containerWrapper.scrollTop = containerWrapper.scrollHeight;
+			}
+
+			if (payload.done) {
+				// Completed turn
+				currentAssistantMessageElement = null;
+				enableChatInput(true);
+				removeTypingIndicator();
+			}
+		}
+
+		function createSystemFeedbackMessage(text) {
+			const chatContainer = document.getElementById('chat-messages');
+			const containerWrapper = document.getElementById('messages-container');
+			const feedbackDiv = document.createElement('div');
+			feedbackDiv.className = 'message-feedback';
+			feedbackDiv.innerHTML = `<i class="fa-solid fa-terminal"></i> <span>${text}</span>`;
+			chatContainer.appendChild(feedbackDiv);
+			containerWrapper.scrollTop = containerWrapper.scrollHeight;
+		}
+
+		function enableChatInput(enable) {
+			document.getElementById('user-input').disabled = !enable;
+			document.getElementById('send-btn').disabled = !enable;
+		}
+
+		function showTypingIndicator() {
+			const chatContainer = document.getElementById('chat-messages');
+			const containerWrapper = document.getElementById('messages-container');
+			const indicator = document.createElement('div');
+			indicator.className = 'message message-assistant';
+			indicator.id = 'typing-indicator-wrapper';
+			indicator.innerHTML = `
+				<div class="avatar avatar-assistant"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+				<div class="message-content">
+					<span class="message-sender">Assistant</span>
+					<div class="message-bubble">
+						<div class="typing-indicator">
+							<div class="typing-dot"></div>
+							<div class="typing-dot"></div>
+							<div class="typing-dot"></div>
+						</div>
+					</div>
+				</div>
+			`;
+			chatContainer.appendChild(indicator);
+			containerWrapper.scrollTop = containerWrapper.scrollHeight;
+		}
+
+		function removeTypingIndicator() {
+			const element = document.getElementById('typing-indicator-wrapper');
+			if (element) {
+				element.remove();
+			}
+		}
+
+		// Trigger investigation call via POST REST API
+		async function sendMessage(event) {
+			event.preventDefault();
+			const inputField = document.getElementById('user-input');
+			const question = inputField.value.trim();
+			if (!question) return;
+
+			// Hide placeholder if first message
+			const placeholder = document.getElementById('chat-placeholder');
+			if (placeholder) placeholder.remove();
+
+			// Append User message to UI
+			const chatContainer = document.getElementById('chat-messages');
+			const containerWrapper = document.getElementById('messages-container');
+			const userMsg = document.createElement('div');
+			userMsg.className = 'message message-user';
+			userMsg.innerHTML = `
+				<div class="message-content">
+					<span class="message-sender">User</span>
+					<div class="message-bubble">${question}</div>
+				</div>
+				<div class="avatar avatar-user"><i class="fa-solid fa-user"></i></div>
+			`;
+			chatContainer.appendChild(userMsg);
+			containerWrapper.scrollTop = containerWrapper.scrollHeight;
+
+			inputField.value = '';
+			enableChatInput(false);
+			showTypingIndicator();
+
+			currentAssistantMessageElement = null;
+
+			// Trigger request
+			try {
+				const response = await fetch('/api/orchestrator', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						question: question,
+						conversationId: 'session-' + Math.floor(Math.random() * 10000)
+					})
+				});
+				if (!response.ok) {
+					throw new Error("API call failed with status: " + response.status);
+				}
+			} catch (err) {
+				console.error(err);
+				removeTypingIndicator();
+				const errorMsg = document.createElement('div');
+				errorMsg.className = 'message message-assistant';
+				errorMsg.innerHTML = `
+					<div class="avatar avatar-assistant"><i class="fa-solid fa-triangle-exclamation"></i></div>
+					<div class="message-content">
+						<span class="message-sender">System</span>
+						<div class="message-bubble" style="color: var(--danger);">System error calling orchestrator endpoint: ${err.message}</div>
+					</div>
+				`;
+				chatContainer.appendChild(errorMsg);
+				containerWrapper.scrollTop = containerWrapper.scrollHeight;
+				enableChatInput(true);
+			}
+		}
+
+		// Initialization
+		window.addEventListener('DOMContentLoaded', () => {
+			fetchTools();
+			fetchPrompt();
+			connectWebSocket();
+		});
+	</script>
+</body>
+</html>
