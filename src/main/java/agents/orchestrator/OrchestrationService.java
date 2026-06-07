@@ -125,7 +125,9 @@ public class OrchestrationService {
 			if (!remaining.isNegative() && !remaining.isZero()) {
 				Flux<String> stream = (firstTurn
 						? chatClientWithOutput.prompt().system(sysPrompt).user(request.question())
-						: chatClientWithOutput.prompt().user("continue")).stream().content().doOnNext(chunk -> {
+						: chatClientWithOutput.prompt().user("continue"))
+						.advisors(advisor -> advisor.param("chat_memory_conversation_id", request.conversationId()))
+						.stream().content().doOnNext(chunk -> {
 							finalResult.append(chunk);
 							eventPublisher.publishEvent(new AiMessageEvent(this, chunk, false));
 
