@@ -10,8 +10,8 @@ import org.springframework.ai.mcp.AsyncMcpToolCallbackProvider;
 import org.springframework.ai.mcp.AsyncMcpToolCallback;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpAsyncClient;
-import org.springframework.ai.mcp.client.webflux.transport.WebFluxSseClientTransport;
-import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpSseClientProperties;
+import org.springframework.ai.mcp.client.webflux.transport.WebClientStreamableHttpTransport;
+import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpStreamableHttpClientProperties;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -31,7 +31,7 @@ import java.time.Duration;
 @Profile("orchestrator")
 @Configuration
 @Import(ConsolePrinterConfig.class)
-@EnableConfigurationProperties(McpSseClientProperties.class)
+@EnableConfigurationProperties(McpStreamableHttpClientProperties.class)
 public class OrchestratorConfig {
 
 	@Bean(name = "taskExecutor")
@@ -51,7 +51,7 @@ public class OrchestratorConfig {
 	}
 
 	@Bean
-	public List<McpAsyncClient> mcpAsyncClients(McpSseClientProperties properties) {
+	public List<McpAsyncClient> mcpAsyncClients(McpStreamableHttpClientProperties properties) {
 		List<McpAsyncClient> clients = new ArrayList<>();
 		var connections = properties.getConnections();
 		if (connections != null) {
@@ -61,8 +61,7 @@ public class OrchestratorConfig {
 				String url = conn.url();
 				log.info("Configuring MCP Client for {} at URL {}", name, url);
 
-				var transport = WebFluxSseClientTransport.builder(WebClient.builder().baseUrl(url))
-						.sseEndpoint(conn.sseEndpoint()).build();
+				var transport = WebClientStreamableHttpTransport.builder(WebClient.builder()).endpoint(url).build();
 				var client = McpClient.async(transport).build();
 
 				client.initialize()

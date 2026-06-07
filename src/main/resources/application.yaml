@@ -153,17 +153,13 @@ spring:
         type: ASYNC
         tool-callback:
           enabled: true       # expose remote tools to ChatClient
-        sse:
+        streamable-http:
           connections:
             sherlock:
-              url: http://localhost:30010
-              sse-endpoint: /sse
+              url: http://localhost:30010/sse
             watson:
-              url: http://localhost:30011
-              sse-endpoint: /sse
+              url: http://localhost:30011/sse
             museum-staff:
-              url: http://localhost:30012
-              sse-endpoint: /sse
+              url: http://localhost:30012/sse
             security:
-              url: http://localhost:30013
-              sse-endpoint: /sse
+              url: http://localhost:30013/sse
