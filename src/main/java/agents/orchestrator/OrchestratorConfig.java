@@ -17,6 +17,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
+import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
@@ -54,24 +56,22 @@ public class OrchestratorConfig {
 	public List<McpAsyncClient> mcpAsyncClients(McpStreamableHttpClientProperties properties) {
 		List<McpAsyncClient> clients = new ArrayList<>();
 		var connections = properties.getConnections();
-		if (connections != null) {
-			for (var entry : connections.entrySet()) {
-				String name = entry.getKey();
-				var conn = entry.getValue();
-				String url = conn.url();
-				log.info("Configuring MCP Client for {} at URL {}", name, url);
+		for (var entry : connections.entrySet()) {
+			String name = entry.getKey();
+			var conn = entry.getValue();
+			String url = conn.url();
+			log.info("Configuring MCP Client for {} at URL {}", name, url);
 
-				var transport = WebClientStreamableHttpTransport.builder(WebClient.builder()).endpoint(url).build();
-				var client = McpClient.async(transport).build();
+			var transport = WebClientStreamableHttpTransport.builder(WebClient.builder()).endpoint(url).build();
+			var client = McpClient.async(transport).build();
 
-				clients.add(client);
-			}
+			clients.add(client);
 		}
 		return clients;
 	}
 
 	@Bean
-	public AsyncMcpToolCallbackProvider mcpProvider(List<McpAsyncClient> mcpAsyncClients) {
+	public SafeAsyncMcpToolCallbackProvider mcpProvider(List<McpAsyncClient> mcpAsyncClients) {
 		return new SafeAsyncMcpToolCallbackProvider(mcpAsyncClients);
 	}
 
@@ -93,16 +93,45 @@ public class OrchestratorConfig {
 	}
 
 	@Slf4j
-	public static class SafeAsyncMcpToolCallbackProvider extends AsyncMcpToolCallbackProvider {
+	public static class SafeAsyncMcpToolCallbackProvider implements ToolCallbackProvider, DisposableBean {
 
 		private final List<McpAsyncClient> mcpClients;
+		private final java.util.concurrent.ScheduledExecutorService scheduler;
 		private final java.util.Set<McpAsyncClient> initializingClients = java.util.concurrent.ConcurrentHashMap
 				.newKeySet();
 		private volatile ToolCallback[] cachedCallbacks = null;
 
 		public SafeAsyncMcpToolCallbackProvider(List<McpAsyncClient> mcpClients) {
-			super(mcpClients);
 			this.mcpClients = mcpClients;
+			this.scheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(runnable -> {
+				Thread thread = new Thread(runnable, "mcp-client-initializer");
+				thread.setDaemon(true);
+				return thread;
+			});
+			// Run immediately and check every 10 seconds
+			this.scheduler.scheduleWithFixedDelay(this::checkAndInitializeClients, 0, 10,
+					java.util.concurrent.TimeUnit.SECONDS);
+		}
+
+		private void checkAndInitializeClients() {
+			for (McpAsyncClient client : mcpClients) {
+				if (!client.isInitialized()) {
+					if (initializingClients.add(client)) {
+						log.info("Background thread: Attempting to lazy initialize MCP client...");
+						client.initialize().subscribe(v -> {
+							log.info("Background thread: Successfully lazy initialized MCP client connection");
+							initializingClients.remove(client);
+							synchronized (this) {
+								cachedCallbacks = null;
+							}
+						}, e -> {
+							log.warn("Background thread: Failed to lazy initialize MCP client connection: {}",
+									e.getMessage());
+							initializingClients.remove(client);
+						});
+					}
+				}
+			}
 		}
 
 		@Override
@@ -114,49 +143,30 @@ public class OrchestratorConfig {
 				if (cachedCallbacks != null) {
 					return cachedCallbacks;
 				}
-				List<ToolCallback> callbacks = new ArrayList<>();
-				for (McpAsyncClient client : this.mcpClients) {
-					try {
-						if (!client.isInitialized()) {
-							if (initializingClients.add(client)) {
-								log.warn("MCP client is not initialized. Retrying connection in background...");
-								client.initialize().subscribe(v -> {
-									log.info("Successfully initialized MCP client connection");
-									initializingClients.remove(client);
-									synchronized (this) {
-										cachedCallbacks = null;
-									}
-								}, e -> {
-									log.warn("Failed to initialize MCP client connection: {}", e.getMessage());
-									initializingClients.remove(client);
-								});
-							} else {
-								log.debug("MCP client connection initialization is already in progress");
-							}
-							continue;
-						}
-						var listToolsResult = client.listTools().timeout(Duration.ofSeconds(2)).block();
-						if (listToolsResult != null && listToolsResult.tools() != null) {
-							for (Tool tool : listToolsResult.tools()) {
-								callbacks.add(new AsyncMcpToolCallback(client, tool));
-							}
-						}
-					} catch (Exception e) {
-						log.warn("Failed to retrieve tools from MCP client: {}", e.getMessage());
+				List<McpAsyncClient> initializedClients = new ArrayList<>();
+				for (McpAsyncClient client : mcpClients) {
+					if (client.isInitialized()) {
+						initializedClients.add(client);
 					}
 				}
-				cachedCallbacks = callbacks.toArray(new ToolCallback[0]);
-				return cachedCallbacks;
+				if (initializedClients.isEmpty()) {
+					return new ToolCallback[0];
+				}
+				try {
+					AsyncMcpToolCallbackProvider provider = new AsyncMcpToolCallbackProvider(initializedClients);
+					cachedCallbacks = provider.getToolCallbacks();
+					return cachedCallbacks;
+				} catch (Exception e) {
+					log.warn("Failed to retrieve tools from initialized MCP clients: {}", e.getMessage());
+					return new ToolCallback[0];
+				}
 			}
 		}
 
 		@Override
-		public void onApplicationEvent(org.springframework.ai.mcp.McpToolsChangedEvent event) {
-			super.onApplicationEvent(event);
-			// Clear cache if tools changed or on context events
-			synchronized (this) {
-				cachedCallbacks = null;
-			}
+		public void destroy() {
+			log.info("Shutting down MCP client initializer background scheduler...");
+			scheduler.shutdown();
 		}
 	}
 }

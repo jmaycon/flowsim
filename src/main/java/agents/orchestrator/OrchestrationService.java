@@ -2,24 +2,17 @@ package agents.orchestrator;
 
 import agents.model.AiMessageEvent;
 import agents.orchestrator.event.DeductionCompletedEvent;
-import agents.orchestrator.event.DrWatsonToolEvent;
 import agents.orchestrator.event.InvestigationStartedEvent;
-import agents.orchestrator.event.MuseumDrVossToolEvent;
-import agents.orchestrator.event.MuseumLenaToolEvent;
-import agents.orchestrator.event.MuseumMarcoToolEvent;
-import agents.orchestrator.event.SecurityGuardToolEvent;
-import agents.orchestrator.event.SherlockHolmesToolEvent;
 import agents.orchestrator.event.ThinkingEvent;
+import agents.orchestrator.OrchestratorConfig.SafeAsyncMcpToolCallbackProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.mcp.AsyncMcpToolCallbackProvider;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -45,28 +38,10 @@ public class OrchestrationService {
 	private final ApplicationEventPublisher eventPublisher;
 	private final ToolRegistryStore toolRegistryStore;
 	private final ObjectProvider<ToolCallback> locals;
-	private final ObjectProvider<AsyncMcpToolCallbackProvider> mcpProvider;
+	private final ObjectProvider<SafeAsyncMcpToolCallbackProvider> mcpProvider;
 
 	public String getPromptDefinition() {
-		return """
-				# Objective
-				You are a specialized autonomous orchestrator agent capable of performing any assigned task.
-				Conduct all reasoning and communication in a natural, human-readable way.
-
-				# Instructions
-				1. ALWAYS Announce your **initial hypothesis or plan** using `output_tool`.
-				3. Report intermediate results and their meaning using `output_tool`.
-				4. Update your plan based on new evidence using `output_tool`.
-				5. Iterate autonomously until you reach a final conclusion OR 3 minutes has passed.
-				6. Summarize findings and outcome in human-readable form before finalizing.
-
-				# Output Format
-				All communication must use output_tool: <message>
-
-				# Completion Rules
-				- If solved: CASE_CLOSED
-				- If unsolved: CASE_UNSOLVED
-				""";
+		return getPromptAndTools().sysPrompt();
 	}
 
 	@Async
@@ -76,44 +51,7 @@ public class OrchestrationService {
 		// 1. Publish start of manual intake using Domain Event
 		eventPublisher.publishEvent(new InvestigationStartedEvent(request.question()));
 
-		// 2. Prepare the system instructions and only include enabled tools in
-		// description
-		List<ToolCallback> enabledTools = new ArrayList<>();
-		locals.orderedStream().filter(t -> toolRegistryStore.isEnabled(t.getToolDefinition().name()))
-				.forEach(t -> enabledTools.add(new FlowTrackingToolCallback(t, eventPublisher)));
-
-		AsyncMcpToolCallbackProvider provider = mcpProvider.getIfAvailable();
-		if (provider != null) {
-			Arrays.stream(provider.getToolCallbacks())
-					.filter(t -> toolRegistryStore.isEnabled(t.getToolDefinition().name()))
-					.forEach(t -> enabledTools.add(new FlowTrackingToolCallback(t, eventPublisher)));
-		}
-
-		Map<String, String> toolsMap = enabledTools.stream().collect(Collectors.toMap(k -> k.getToolDefinition().name(),
-				v -> v.getToolDefinition().description() != null ? v.getToolDefinition().description() : ""));
-
-		final String sysPrompt = """
-				# Objective
-				You are a specialized autonomous orchestrator agent capable of performing any assigned task.
-				Conduct all reasoning and communication in a natural, human-readable way.
-
-				# Tools you must use
-				%s
-
-				# Instructions
-				1. ALWAYS Announce your **initial hypothesis or plan** using `output_tool`.
-				3. Report intermediate results and their meaning using `output_tool`.
-				4. Update your plan based on new evidence using `output_tool`.
-				5. Iterate autonomously until you reach a final conclusion OR 3 minutes has passed.
-				6. Summarize findings and outcome in human-readable form before finalizing.
-
-				# Output Format
-				All communication must use output_tool: <message>
-
-				# Completion Rules
-				- If solved: %s
-				- If unsolved: %s
-				""".formatted(toolsMap, CLOSED, UNSOLVED);
+		var promptAndTools = getPromptAndTools();
 
 		var start = Instant.now();
 		var deadline = start.plus(Duration.ofMinutes(3));
@@ -124,7 +62,7 @@ public class OrchestrationService {
 		// Mutate the client to include the local output_tool bean and only enabled
 		// tools
 		var chatClientWithOutput = this.chatClient.mutate().defaultTools(tools -> tools
-				.callbacks(enabledTools.toArray(new ToolCallback[0])).instances(new OutputTool(eventPublisher)))
+				.callbacks(promptAndTools.tools.toArray(new ToolCallback[0])).instances(new OutputTool(eventPublisher)))
 				.build();
 
 		String activeConversationId = (request.conversationId() == null || request.conversationId().isBlank())
@@ -136,7 +74,7 @@ public class OrchestrationService {
 			var remaining = Duration.between(Instant.now(), deadline);
 			if (!remaining.isNegative() && !remaining.isZero()) {
 				Flux<String> stream = (firstTurn
-						? chatClientWithOutput.prompt().system(sysPrompt).user(request.question())
+						? chatClientWithOutput.prompt().system(promptAndTools.sysPrompt).user(request.question())
 						: chatClientWithOutput.prompt().user("continue"))
 						.advisors(advisor -> advisor.param("chat_memory_conversation_id", activeConversationId))
 						.stream().content().doOnNext(chunk -> {
@@ -169,60 +107,6 @@ public class OrchestrationService {
 		eventPublisher.publishEvent(new DeductionCompletedEvent(outcome));
 	}
 
-	@EventListener
-	@Async
-	public void onInvestigationStarted(InvestigationStartedEvent event) {
-		log.info("Flow event intercepted for node: {}", event.nodeId());
-	}
-
-	@EventListener
-	@Async
-	public void onSherlockHolmesTool(SherlockHolmesToolEvent event) {
-		log.info("Tool event intercepted: {}", event.nodeId());
-	}
-
-	@EventListener
-	@Async
-	public void onDrWatsonTool(DrWatsonToolEvent event) {
-		log.info("Tool event intercepted: {}", event.nodeId());
-	}
-
-	@EventListener
-	@Async
-	public void onMuseumMarcoTool(MuseumMarcoToolEvent event) {
-		log.info("Tool event intercepted: {}", event.nodeId());
-	}
-
-	@EventListener
-	@Async
-	public void onMuseumLenaTool(MuseumLenaToolEvent event) {
-		log.info("Tool event intercepted: {}", event.nodeId());
-	}
-
-	@EventListener
-	@Async
-	public void onMuseumDrVossTool(MuseumDrVossToolEvent event) {
-		log.info("Tool event intercepted: {}", event.nodeId());
-	}
-
-	@EventListener
-	@Async
-	public void onSecurityGuardTool(SecurityGuardToolEvent event) {
-		log.info("Tool event intercepted: {}", event.nodeId());
-	}
-
-	@EventListener
-	@Async
-	public void onDeductionCompleted(DeductionCompletedEvent event) {
-		log.info("Flow event intercepted for node: {}", event.nodeId());
-	}
-
-	@EventListener
-	@Async
-	public void onThinking(ThinkingEvent event) {
-		log.info("Thinking event intercepted: {}", event.nodeId());
-	}
-
 	@RequiredArgsConstructor
 	public static class OutputTool {
 		private final ApplicationEventPublisher eventPublisher;
@@ -233,5 +117,55 @@ public class OrchestrationService {
 			eventPublisher.publishEvent(new AiMessageEvent(this, "\n[Feedback] " + text + "\n", false));
 			eventPublisher.publishEvent(new ThinkingEvent(text));
 		}
+	}
+
+	private PromptAndTools getPromptAndTools() {
+		// Prepare the system instructions and only include enabled tools in
+		// description
+		List<ToolCallback> enabledTools = new ArrayList<>();
+		locals.orderedStream().filter(t -> toolRegistryStore.isEnabled(t.getToolDefinition().name()))
+				.forEach(t -> enabledTools.add(new FlowTrackingToolCallback(t, eventPublisher)));
+
+		SafeAsyncMcpToolCallbackProvider provider = mcpProvider.getIfAvailable();
+		if (provider != null) {
+			Arrays.stream(provider.getToolCallbacks())
+					.filter(t -> toolRegistryStore.isEnabled(t.getToolDefinition().name()))
+					.forEach(t -> enabledTools.add(new FlowTrackingToolCallback(t, eventPublisher)));
+		}
+
+		Map<String, String> toolsMap = enabledTools.stream()
+				.collect(Collectors.toMap(k -> k.getToolDefinition().name(), v -> {
+					v.getToolDefinition().description();
+					return v.getToolDefinition().description();
+				}));
+
+		final String sysPrompt = """
+				# Objective
+				You are a specialized autonomous orchestrator agent capable of performing any assigned task.
+				Conduct all reasoning and communication in a natural, human-readable way.
+
+				# Tools you must use
+				%s
+
+				# Instructions
+				1. ALWAYS Announce your **initial hypothesis or plan** using `output_tool`.
+				3. Report intermediate results and their meaning using `output_tool`.
+				4. Update your plan based on new evidence using `output_tool`.
+				5. Iterate autonomously until you reach a final conclusion OR 3 minutes has passed.
+				6. Summarize findings and outcome in human-readable form before finalizing.
+				7. Never make information out of thin air, rely on tools and resources provided if not enough information say you don't know.
+
+				# Output Format
+				All communication must use output_tool: <message>
+
+				# Completion Rules
+				- If solved: %s
+				- If unsolved: %s
+				"""
+				.formatted(toolsMap, CLOSED, UNSOLVED);
+		return new PromptAndTools(enabledTools, sysPrompt);
+	}
+
+	private record PromptAndTools(List<ToolCallback> tools, String sysPrompt) {
 	}
 }

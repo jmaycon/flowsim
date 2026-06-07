@@ -1,6 +1,7 @@
 package agents.orchestrator;
 
-import org.springframework.ai.mcp.AsyncMcpToolCallbackProvider;
+import lombok.RequiredArgsConstructor;
+import agents.orchestrator.OrchestratorConfig.SafeAsyncMcpToolCallbackProvider;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -12,21 +13,16 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@RequiredArgsConstructor
 public class ToolRegistryStore {
 
 	private final Set<String> enabledToolNames = ConcurrentHashMap.newKeySet();
 	private final ObjectProvider<ToolCallback> locals;
-	private final ObjectProvider<AsyncMcpToolCallbackProvider> mcpProvider;
-
-	public ToolRegistryStore(ObjectProvider<ToolCallback> locals,
-			ObjectProvider<AsyncMcpToolCallbackProvider> mcpProvider) {
-		this.locals = locals;
-		this.mcpProvider = mcpProvider;
-	}
+	private final ObjectProvider<SafeAsyncMcpToolCallbackProvider> mcpProvider;
 
 	public List<ToolCallback> getAllAvailableTools() {
 		List<ToolCallback> list = new ArrayList<>(locals.orderedStream().toList());
-		AsyncMcpToolCallbackProvider provider = mcpProvider.getIfAvailable();
+		SafeAsyncMcpToolCallbackProvider provider = mcpProvider.getIfAvailable();
 		if (provider != null) {
 			list.addAll(Arrays.asList(provider.getToolCallbacks()));
 		}
