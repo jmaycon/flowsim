@@ -21,37 +21,31 @@ wait_port() {
 start_detective() {
   echo "Starting Detective (Port 30010)..."
   mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.detective.DetectiveAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=detective" > detective.log 2>&1 &
-  started_detective=1
 }
 
 start_investigator() {
   echo "Starting Investigator (Port 30011)..."
   mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.investigator.InvestigatorAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=investigator" > investigator.log 2>&1 &
-  started_investigator=1
 }
 
 start_museum_staff() {
   echo "Starting Museum Staff (Port 30012)..."
   mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.museum.staff.MuseumStaffAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=museum-staff" > museum.log 2>&1 &
-  started_museum_staff=1
 }
 
 start_security() {
   echo "Starting Security Guard (Port 30013)..."
   mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.security.SecuritySystemAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=security" > security.log 2>&1 &
-  started_security=1
 }
 
 start_orchestrator() {
   echo "Starting Orchestrator (Port 8080)..."
   mvn spring-boot:run "-Dspring-boot.run.main-class=agents.orchestrator.OrchestratorApplication" "-Dspring-boot.run.arguments=--spring.profiles.active=orchestrator" > orchestrator.log 2>&1 &
-  started_orchestrator=1
 }
 
 start_ui() {
   echo "Starting Flow Simulator UI (Port 3000)..."
   npm start --prefix ui > ui.log 2>&1 &
-  started_ui=1
 }
 
 # Track started services
@@ -61,49 +55,48 @@ started_museum_staff=0
 started_security=0
 started_orchestrator=0
 started_ui=0
+requires_compilation=0
 
 echo "========================================================="
 echo "         Flowsim Services Startup Orchestrator           "
 echo "========================================================="
-echo "Compiling Spring Boot project..."
-mvn compile
-if [ $? -ne 0 ]; then
-  echo "Compilation failed! Aborting startup."
-  exit 1
-fi
-echo "Compilation successful!"
-echo "========================================================="
-
 echo "Choose services to start:"
 echo "1) Start All (Orchestrator, UI, and all MCP Agents)"
 echo "2) Start Orchestrator & UI Only (resilient mode)"
 echo "3) Start MCP Agents Only"
-echo "4) Custom Select Services"
-echo "5) Exit"
+echo "4) Start React UI Only (no compilation, UI-only mode)"
+echo "5) Custom Select Services"
+echo "6) Exit"
 echo "---------------------------------------------------------"
-read -p "Select option [1-5]: " option
+read -p "Select option [1-6]: " option
 echo "========================================================="
 
 case $option in
   1)
-    start_investigator
-    start_museum_staff
-    start_security
-    start_detective
-    start_orchestrator
-    start_ui
+    started_investigator=1
+    started_museum_staff=1
+    started_security=1
+    started_detective=1
+    started_orchestrator=1
+    started_ui=1
+    requires_compilation=1
     ;;
   2)
-    start_orchestrator
-    start_ui
+    started_orchestrator=1
+    started_ui=1
+    requires_compilation=1
     ;;
   3)
-    start_investigator
-    start_museum_staff
-    start_security
-    start_detective
+    started_investigator=1
+    started_museum_staff=1
+    started_security=1
+    started_detective=1
+    requires_compilation=1
     ;;
   4)
+    started_ui=1
+    ;;
+  5)
     echo "Custom Service Selection:"
     echo "1) Detective (Sherlock Holmes)"
     echo "2) Investigator (Dr. Watson)"
@@ -118,12 +111,12 @@ case $option in
       # Remove leading/trailing spaces
       i=$(echo "$i" | xargs)
       case $i in
-        1) start_detective ;;
-        2) start_investigator ;;
-        3) start_museum_staff ;;
-        4) start_security ;;
-        5) start_orchestrator ;;
-        6) start_ui ;;
+        1) started_detective=1; requires_compilation=1 ;;
+        2) started_investigator=1; requires_compilation=1 ;;
+        3) started_museum_staff=1; requires_compilation=1 ;;
+        4) started_security=1; requires_compilation=1 ;;
+        5) started_orchestrator=1; requires_compilation=1 ;;
+        6) started_ui=1 ;;
         *) echo "Warning: Unknown option '$i' skipped." ;;
       esac
     done
@@ -134,14 +127,38 @@ case $option in
     ;;
 esac
 
+# 1. Start React UI first (if selected) to load instantly
+if [ $started_ui -eq 1 ]; then
+  start_ui
+fi
+
+# 2. Compile Java project if needed
+if [ $requires_compilation -eq 1 ]; then
+  echo "Compiling Spring Boot project..."
+  mvn compile
+  if [ $? -ne 0 ]; then
+    echo "Compilation failed! Aborting startup."
+    exit 1
+  fi
+  echo "Compilation successful!"
+  echo "========================================================="
+fi
+
+# 3. Start selected Java services concurrently
+[ $started_investigator -eq 1 ] && start_investigator
+[ $started_museum_staff -eq 1 ] && start_museum_staff
+[ $started_security -eq 1 ] && start_security
+[ $started_detective -eq 1 ] && start_detective
+[ $started_orchestrator -eq 1 ] && start_orchestrator
+
 echo "========================================================="
 # Wait for the started services to be up and running
+[ $started_ui -eq 1 ]           && wait_port "Flow Simulator UI" 3000
 [ $started_detective -eq 1 ] && wait_port "Detective" 30010
 [ $started_investigator -eq 1 ] && wait_port "Investigator" 30011
 [ $started_museum_staff -eq 1 ] && wait_port "Museum Staff" 30012
 [ $started_security -eq 1 ] && wait_port "Security Guard" 30013
 [ $started_orchestrator -eq 1 ] && wait_port "Orchestrator" 8080
-[ $started_ui -eq 1 ] && wait_port "Flow Simulator UI" 3000
 
 echo "========================================================="
 echo -e "\033[0;32mSelected services started successfully!\033[0m"
