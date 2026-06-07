@@ -1,10 +1,10 @@
 package agents.orchestrator;
 
 import agents.model.AiMessageEvent;
+import agents.orchestrator.OrchestratorConfig.SafeAsyncMcpToolCallbackProvider;
 import agents.orchestrator.event.DeductionCompletedEvent;
 import agents.orchestrator.event.InvestigationStartedEvent;
 import agents.orchestrator.event.ThinkingEvent;
-import agents.orchestrator.OrchestratorConfig.SafeAsyncMcpToolCallbackProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -69,20 +69,21 @@ public class OrchestrationService {
 				? "default-session"
 				: request.conversationId();
 
+		boolean timeout = false;
 		do {
 			var turnDone = new AtomicBoolean(false);
 			var remaining = Duration.between(Instant.now(), deadline);
 			if (!remaining.isNegative() && !remaining.isZero()) {
 				Flux<String> stream = (firstTurn
 						? chatClientWithOutput.prompt().system(promptAndTools.sysPrompt).user(request.question())
-						: chatClientWithOutput.prompt().user("continue"))
+						: chatClientWithOutput.prompt().user("continue you only have " + Duration.between(Instant.now(), deadline).toSeconds() + " seconds"))
 						.advisors(advisor -> advisor.param("chat_memory_conversation_id", activeConversationId))
 						.stream().content().doOnNext(chunk -> {
-							finalResult.append(chunk);
+
 							eventPublisher.publishEvent(new AiMessageEvent(this, chunk, false));
 
-							var s = finalResult.toString();
-							if (s.contains(CLOSED) || s.contains(UNSOLVED)) {
+							if (chunk.contains(CLOSED) || chunk.contains(UNSOLVED)) {
+								finalResult.append(chunk);
 								turnDone.set(true);
 								finished.set(true);
 							}
@@ -98,9 +99,12 @@ public class OrchestrationService {
 			} else {
 				break;
 			}
-		} while (!finished.get() && Instant.now().isBefore(deadline));
+		} while (!finished.get() || !(timeout = Instant.now().isBefore(deadline)));
 
 		String outcome = finalResult.toString();
+		if (timeout) {
+			outcome += "The verification was not able to complete in" + deadline;
+		}
 		log.info("Investigation finished with result: {}", outcome);
 
 		// 3. Publish completion event for the output node using Domain Event
@@ -145,24 +149,28 @@ public class OrchestrationService {
 				Conduct all reasoning and communication in a natural, human-readable way.
 
 				# Tools you must use
-				%s
+				{TOOLS}
 
 				# Instructions
 				1. ALWAYS Announce your **initial hypothesis or plan** using `output_tool`.
 				3. Report intermediate results and their meaning using `output_tool`.
 				4. Update your plan based on new evidence using `output_tool`.
-				5. Iterate autonomously until you reach a final conclusion OR 3 minutes has passed.
+				5. Iterate autonomously until you reach a final conclusion.
 				6. Summarize findings and outcome in human-readable form before finalizing.
-				7. Never make information out of thin air, rely on tools and resources provided if not enough information say you don't know.
+				8. Never make information out of thin air, rely on tools and resources provided if not enough information say you don't know.
 
 				# Output Format
-				All communication must use output_tool: <message>
+                All communication must use output_tool: <message>
 
-				# Completion Rules
-				- If solved: %s
-				- If unsolved: %s
-				"""
-				.formatted(toolsMap, CLOSED, UNSOLVED);
+                # Completion Rules
+				- If solved: {CLOSED}
+				- If unsolved: {UNSOLVED}
+				- followed by 30 words sentence that summarizes the outcome.
+				- Example
+					- {CLOSED}: It was confirmed that John was ont present at the room.
+				""".replace("{TOOLS}", String.join("\n - ", toolsMap.keySet()))
+				.replace("{CLOSED}", CLOSED)
+				.replace("{UNSOLVED}", UNSOLVED);
 		return new PromptAndTools(enabledTools, sysPrompt);
 	}
 

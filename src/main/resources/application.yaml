@@ -5,6 +5,9 @@
 # =========================
 
 
+logging:
+  level:
+    io.modelcontextprotocol: ERROR
 management:
   endpoints:
     web:
@@ -48,9 +51,9 @@ spring:
           resource: false
         annotation-scanner:
           enabled: true
-        # (optional) sse endpoints; defaults shown for clarity
-        sse-endpoint: /sse
-        sse-message-endpoint: /mcp/message
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
 # =========================
 # Investigator (Dr. Watson)
 # Activate with: --spring.profiles.active=agent.investigator
@@ -69,13 +72,14 @@ spring:
         stdio: false
         name: mcp-investigator-watson
         type: ASYNC
-        sse-endpoint: /sse
-        sse-message-endpoint: /mcp/message
         capabilities:
           tool: true
           resource: false
         annotation-scanner:
           enabled: true
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
 # =========================
 # Museum Staff (Marco persona)
 # Activate with: --spring.profiles.active=agent.museum-staff
@@ -98,7 +102,9 @@ spring:
           resource: false
         annotation-scanner:
           enabled: true
-
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
 
 # =========================
 # Security System (Guard)
@@ -122,7 +128,9 @@ spring:
           resource: false
         annotation-scanner:
           enabled: true
-
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
 # =========================
 # Orchestrator Interaction Entry Point
 # Activate with: --spring.profiles.active=orchestrator
@@ -156,10 +164,10 @@ spring:
         streamable-http:
           connections:
             sherlock:
-              url: http://localhost:30010/sse
+              url: http://localhost:30010/mcp
             watson:
-              url: http://localhost:30011/sse
+              url: http://localhost:30011/mcp
             museum-staff:
-              url: http://localhost:30012/sse
+              url: http://localhost:30012/mcp
             security:
-              url: http://localhost:30013/sse
+              url: http://localhost:30013/mcp
