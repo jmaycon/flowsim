@@ -61,10 +61,10 @@ echo "========================================================="
 echo "         Flowsim Services Startup Orchestrator           "
 echo "========================================================="
 echo "Choose services to start:"
-echo "1) Start All (Orchestrator, UI, and all MCP Agents)"
-echo "2) Start Orchestrator & UI Only (resilient mode)"
-echo "3) Start MCP Agents Only"
-echo "4) Start React UI Only (no compilation, UI-only mode)"
+echo "1) Start React UI Only (no compilation, UI-only mode)"
+echo "2) Start All (Orchestrator, UI, and all MCP Agents)"
+echo "3) Start Orchestrator & UI Only (resilient mode)"
+echo "4) Start MCP Agents Only"
 echo "5) Custom Select Services"
 echo "6) Exit"
 echo "---------------------------------------------------------"
@@ -73,28 +73,28 @@ echo "========================================================="
 
 case $option in
   1)
+    started_ui=1
+    ;;
+  2)
     started_investigator=1
     started_museum_staff=1
     started_security=1
     started_detective=1
-    started_orchestrator=1
-    started_ui=1
-    requires_compilation=1
-    ;;
-  2)
     started_orchestrator=1
     started_ui=1
     requires_compilation=1
     ;;
   3)
+    started_orchestrator=1
+    started_ui=1
+    requires_compilation=1
+    ;;
+  4)
     started_investigator=1
     started_museum_staff=1
     started_security=1
     started_detective=1
     requires_compilation=1
-    ;;
-  4)
-    started_ui=1
     ;;
   5)
     echo "Custom Service Selection:"

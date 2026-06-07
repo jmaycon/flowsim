@@ -38,10 +38,14 @@ public class MuseumStaff {
 	@McpTool(name = "museum_staff_marco", description = "Marco museum staff answers to interrogatory questions, Operations Manager.")
 	public Mono<String> marcoAnswer(@McpToolParam(description = "question or prompt") String question,
 			@McpToolParam(description = "conversation id") String conversationId) {
-		log.info("Question: {}/{}", question, conversationId);
+		String activeConversationId = (conversationId == null || conversationId.isBlank())
+				? "default-session"
+				: conversationId;
+		log.info("Question: {}/{}", question, activeConversationId);
 		return Mono.fromSupplier(() -> {
 			String answer = chat.getObject().prompt().system(marcoPersona).user(question)
-					.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId + ".marco")).call().content();
+					.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, activeConversationId + ".marco")).call()
+					.content();
 			log.info("Answer: {}", answer);
 			return answer;
 		});
@@ -50,14 +54,20 @@ public class MuseumStaff {
 	@McpTool(name = "museum_staff_lena", description = "Lena museum staff answers to interrogatory questions, Front Hall Supervisor.")
 	public Flux<String> lenaAnswer(@McpToolParam(description = "question or prompt") String question,
 			@McpToolParam(description = "conversation id") String conversationId) {
+		String activeConversationId = (conversationId == null || conversationId.isBlank())
+				? "default-session"
+				: conversationId;
 		return chat.getObject().prompt().system(lenaPersona).user(question)
-				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId + ".lena")).stream().content();
+				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, activeConversationId + ".lena")).stream().content();
 	}
 
 	@McpTool(name = "museum_staff_dr_voss", description = "Dr. Heinrich Voss museum staff answers to interrogatory questions, Conservator of Antiquities..")
 	public Flux<String> vossAnswer(@McpToolParam(description = "question or prompt") String question,
 			@McpToolParam(description = "conversation id") String conversationId) {
+		String activeConversationId = (conversationId == null || conversationId.isBlank())
+				? "default-session"
+				: conversationId;
 		return chat.getObject().prompt().system(vossPersona).user(question)
-				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId + ".voss")).stream().content();
+				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, activeConversationId + ".voss")).stream().content();
 	}
 }

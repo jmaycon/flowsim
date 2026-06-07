@@ -44,8 +44,11 @@ class SecurityGuard {
 			@McpToolParam(description = "conversation id") String conversationId) {
 
 		return Mono.fromCallable(() -> {
-			log.info("Question: {}/{}", question, conversationId);
-			boolean firstTurn = conversationHistory.add(conversationId);
+			String activeConversationId = (conversationId == null || conversationId.isBlank())
+					? "default-session"
+					: conversationId;
+			log.info("Question: {}/{}", question, activeConversationId);
+			boolean firstTurn = conversationHistory.add(activeConversationId);
 
 			var userMsg = firstTurn
 					? PromptTemplate.builder().template("""
@@ -59,7 +62,7 @@ class SecurityGuard {
 					: question;
 
 			String answer = context.getBean(ChatClient.class).prompt().system(persona).user(userMsg)
-					.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId)).call().content();
+					.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, activeConversationId)).call().content();
 			log.info("Answer: {}", answer);
 			return answer;
 		});

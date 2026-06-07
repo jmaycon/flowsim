@@ -119,6 +119,10 @@ public class OrchestrationService {
 				.defaultToolCallbacks(enabledTools.toArray(new ToolCallback[0]))
 				.defaultTools(new OutputTool(eventPublisher)).build();
 
+		String activeConversationId = (request.conversationId() == null || request.conversationId().isBlank())
+				? "default-session"
+				: request.conversationId();
+
 		do {
 			var turnDone = new AtomicBoolean(false);
 			var remaining = Duration.between(Instant.now(), deadline);
@@ -126,7 +130,7 @@ public class OrchestrationService {
 				Flux<String> stream = (firstTurn
 						? chatClientWithOutput.prompt().system(sysPrompt).user(request.question())
 						: chatClientWithOutput.prompt().user("continue"))
-						.advisors(advisor -> advisor.param("chat_memory_conversation_id", request.conversationId()))
+						.advisors(advisor -> advisor.param("chat_memory_conversation_id", activeConversationId))
 						.stream().content().doOnNext(chunk -> {
 							finalResult.append(chunk);
 							eventPublisher.publishEvent(new AiMessageEvent(this, chunk, false));

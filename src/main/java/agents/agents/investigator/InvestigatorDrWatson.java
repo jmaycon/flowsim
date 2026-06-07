@@ -30,8 +30,11 @@ class InvestigatorDrWatson {
 	@McpTool(name = "investigator_dr_watson", description = "Watson analyzes interrogatory records and proposes possibilities (not conclusions). Streams text.")
 	public Mono<String> answer(@McpToolParam(description = "question or request") String question,
 			@McpToolParam(description = "conversation id") String conversationId) {
-		log.info("question={}, conversation-id={}", question, conversationId);
+		String activeConversationId = (conversationId == null || conversationId.isBlank())
+				? "default-session"
+				: conversationId;
+		log.info("question={}, conversation-id={}", question, activeConversationId);
 		return Mono.fromSupplier(() -> chat.getObject().prompt().system(persona).user(question)
-				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId)).call().content());
+				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, activeConversationId)).call().content());
 	}
 }
