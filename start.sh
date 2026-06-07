@@ -70,64 +70,78 @@ echo "4) Start MCP Agents Only"
 echo "5) Custom Select Services"
 echo "6) Exit"
 echo "---------------------------------------------------------"
-read -p "Select option [1-6]: " option
+read -p "Select option(s) [1-6, separated by commas]: " options
 echo "========================================================="
 
-case $option in
-  1)
-    started_ui=1
-    ;;
-  2)
-    started_investigator=1
-    started_museum_staff=1
-    started_security=1
-    started_detective=1
-    started_orchestrator=1
-    started_ui=1
-    requires_compilation=1
-    ;;
-  3)
-    started_orchestrator=1
-    started_ui=1
-    requires_compilation=1
-    ;;
-  4)
-    started_investigator=1
-    started_museum_staff=1
-    started_security=1
-    started_detective=1
-    requires_compilation=1
-    ;;
-  5)
-    echo "Custom Service Selection:"
-    echo "1) Detective (Sherlock Holmes)"
-    echo "2) Investigator (Dr. Watson)"
-    echo "3) Museum Staff (Marco, Lena, Voss)"
-    echo "4) Security Guard"
-    echo "5) Orchestrator"
-    echo "6) React UI"
-    read -p "Enter numbers to start, separated by commas (e.g., 1,2,5): " custom_options
-    echo "---------------------------------------------------------"
-    IFS=',' read -ra ADDR <<< "$custom_options"
-    for i in "${ADDR[@]}"; do
-      # Remove leading/trailing spaces
-      i=$(echo "$i" | xargs)
-      case $i in
-        1) started_detective=1; requires_compilation=1 ;;
-        2) started_investigator=1; requires_compilation=1 ;;
-        3) started_museum_staff=1; requires_compilation=1 ;;
-        4) started_security=1; requires_compilation=1 ;;
-        5) started_orchestrator=1; requires_compilation=1 ;;
-        6) started_ui=1 ;;
-        *) echo "Warning: Unknown option '$i' skipped." ;;
-      esac
-    done
-    ;;
-  *)
-    echo "Exiting."
-    exit 0
-    ;;
-esac
+# Split options by comma
+IFS=',' read -ra ADDR <<< "$options"
+for opt in "${ADDR[@]}"; do
+  # Remove leading/trailing spaces
+  opt=$(echo "$opt" | xargs)
+  case $opt in
+    1)
+      started_ui=1
+      ;;
+    2)
+      started_investigator=1
+      started_museum_staff=1
+      started_security=1
+      started_detective=1
+      started_orchestrator=1
+      started_ui=1
+      requires_compilation=1
+      ;;
+    3)
+      started_orchestrator=1
+      started_ui=1
+      requires_compilation=1
+      ;;
+    4)
+      started_investigator=1
+      started_museum_staff=1
+      started_security=1
+      started_detective=1
+      requires_compilation=1
+      ;;
+    5)
+      echo "Custom Service Selection:"
+      echo "1) Detective (Sherlock Holmes)"
+      echo "2) Investigator (Dr. Watson)"
+      echo "3) Museum Staff (Marco, Lena, Voss)"
+      echo "4) Security Guard"
+      echo "5) Orchestrator"
+      echo "6) React UI"
+      read -p "Enter numbers to start, separated by commas (e.g., 1,2,5): " custom_options
+      echo "---------------------------------------------------------"
+      IFS=',' read -ra ADDR_CUST <<< "$custom_options"
+      for i in "${ADDR_CUST[@]}"; do
+        i=$(echo "$i" | xargs)
+        case $i in
+          1) started_detective=1; requires_compilation=1 ;;
+          2) started_investigator=1; requires_compilation=1 ;;
+          3) started_museum_staff=1; requires_compilation=1 ;;
+          4) started_security=1; requires_compilation=1 ;;
+          5) started_orchestrator=1; requires_compilation=1 ;;
+          6) started_ui=1 ;;
+          *) echo "Warning: Unknown option '$i' skipped." ;;
+        esac
+      done
+      ;;
+    6)
+      echo "Exiting."
+      exit 0
+      ;;
+    *)
+      echo "Warning: Unknown option '$opt' skipped."
+      ;;
+  esac
+done
+
+# If no services were selected, exit
+if [ $started_detective -eq 0 ] && [ $started_investigator -eq 0 ] && [ $started_museum_staff -eq 0 ] && [ $started_security -eq 0 ] && [ $started_orchestrator -eq 0 ] && [ $started_ui -eq 0 ]; then
+  echo "No services selected. Exiting."
+  exit 0
+fi
 
 # 1. Compile Java project if needed
 if [ $requires_compilation -eq 1 ]; then
