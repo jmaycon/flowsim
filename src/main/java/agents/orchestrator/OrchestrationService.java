@@ -175,6 +175,71 @@ public class OrchestrationService {
 		log.info("Flow event intercepted for node: {}", event.nodeId());
 		String res = event.getExecution().get();
 		event.setResult(res);
+
+		String toolName = event.getToolName();
+		Object toolEvent = null;
+		switch (toolName) {
+			case "detective_sherlock_holmes" :
+				toolEvent = new agents.orchestrator.event.SherlockHolmesToolEvent(res);
+				break;
+			case "investigator_dr_watson" :
+				toolEvent = new agents.orchestrator.event.DrWatsonToolEvent(res);
+				break;
+			case "museum_staff_marco" :
+				toolEvent = new agents.orchestrator.event.MuseumMarcoToolEvent(res);
+				break;
+			case "museum_staff_lena" :
+				toolEvent = new agents.orchestrator.event.MuseumLenaToolEvent(res);
+				break;
+			case "museum_staff_dr_voss" :
+				toolEvent = new agents.orchestrator.event.MuseumDrVossToolEvent(res);
+				break;
+			case "security_system_guard" :
+				toolEvent = new agents.orchestrator.event.SecurityGuardToolEvent(res);
+				break;
+			default :
+				log.warn("Unknown tool name: {}, no explicit event mapped", toolName);
+		}
+
+		if (toolEvent != null) {
+			eventPublisher.publishEvent(toolEvent);
+		}
+	}
+
+	@EventListener
+	@Async
+	public void onSherlockHolmesTool(agents.orchestrator.event.SherlockHolmesToolEvent event) {
+		log.info("Tool event intercepted: {}", event.nodeId());
+	}
+
+	@EventListener
+	@Async
+	public void onDrWatsonTool(agents.orchestrator.event.DrWatsonToolEvent event) {
+		log.info("Tool event intercepted: {}", event.nodeId());
+	}
+
+	@EventListener
+	@Async
+	public void onMuseumMarcoTool(agents.orchestrator.event.MuseumMarcoToolEvent event) {
+		log.info("Tool event intercepted: {}", event.nodeId());
+	}
+
+	@EventListener
+	@Async
+	public void onMuseumLenaTool(agents.orchestrator.event.MuseumLenaToolEvent event) {
+		log.info("Tool event intercepted: {}", event.nodeId());
+	}
+
+	@EventListener
+	@Async
+	public void onMuseumDrVossTool(agents.orchestrator.event.MuseumDrVossToolEvent event) {
+		log.info("Tool event intercepted: {}", event.nodeId());
+	}
+
+	@EventListener
+	@Async
+	public void onSecurityGuardTool(agents.orchestrator.event.SecurityGuardToolEvent event) {
+		log.info("Tool event intercepted: {}", event.nodeId());
 	}
 
 	@EventListener

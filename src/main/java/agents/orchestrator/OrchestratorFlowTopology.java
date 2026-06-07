@@ -24,25 +24,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Profile("orchestrator")
 public class OrchestratorFlowTopology implements FlowTopologyProvider {
 
-	private final ObjectProvider<ToolCallback> locals;
-	private final ObjectProvider<AsyncMcpToolCallbackProvider> mcpProvider;
-
-	public OrchestratorFlowTopology(ObjectProvider<ToolCallback> locals,
-			ObjectProvider<AsyncMcpToolCallbackProvider> mcpProvider) {
-		this.locals = locals;
-		this.mcpProvider = mcpProvider;
-	}
-
 	@Override
 	public FlowDefinition getFlowDefinition() {
-		AtomicInteger edgeCounter = new AtomicInteger(0);
-
-		List<ToolCallback> allTools = new ArrayList<>(locals.orderedStream().toList());
-		AsyncMcpToolCallbackProvider provider = mcpProvider.getIfAvailable();
-		if (provider != null) {
-			allTools.addAll(Arrays.asList(provider.getToolCallbacks()));
-		}
-
 		List<Node> nodes = new ArrayList<>();
 		List<Edge> edges = new ArrayList<>();
 
@@ -50,28 +33,40 @@ public class OrchestratorFlowTopology implements FlowTopologyProvider {
 		nodes.add(Node.builder().id("orchestration-intake").type(NodeType.MANUAL).label("Orchestration Intake")
 				.operationId("orchestrationIntake").x(100).y(300).apiUrl("/api/orchestrator").build());
 
-		// 2. Tool Nodes
-		int index = 0;
-		for (ToolCallback tool : allTools) {
-			String toolName = tool.getToolDefinition().name();
-			String toolDesc = tool.getToolDefinition().description();
-			int x = 450;
-			int y = 100 + (index * 120);
+		// 2. Tool Nodes (Explicitly mapped)
+		nodes.add(Node.builder().id("detective_sherlock_holmes").type(NodeType.SYSTEM)
+				.label("Detective Sherlock Holmes").operationId("detective_sherlock_holmes").x(450).y(100).build());
 
-			nodes.add(Node.builder().id(toolName).type(NodeType.SYSTEM)
-					.label(toolDesc != null && !toolDesc.isBlank() ? toolDesc : toolName).operationId(toolName).x(x)
-					.y(y).build());
+		nodes.add(Node.builder().id("investigator_dr_watson").type(NodeType.SYSTEM).label("Investigator Dr. Watson")
+				.operationId("investigator_dr_watson").x(450).y(220).build());
 
-			// Edge from intake to tool
-			edges.add(Edge.builder().id("e-" + edgeCounter.incrementAndGet()).source("orchestration-intake")
-					.target(toolName).build());
+		nodes.add(Node.builder().id("museum_staff_marco").type(NodeType.SYSTEM).label("Museum Staff Marco")
+				.operationId("museum_staff_marco").x(450).y(340).build());
 
-			// Edge from tool to output
-			edges.add(Edge.builder().id("e-" + edgeCounter.incrementAndGet()).source(toolName)
-					.target("orchestration-output").build());
+		nodes.add(Node.builder().id("museum_staff_lena").type(NodeType.SYSTEM).label("Museum Staff Lena")
+				.operationId("museum_staff_lena").x(450).y(460).build());
 
-			index++;
-		}
+		nodes.add(Node.builder().id("museum_staff_dr_voss").type(NodeType.SYSTEM).label("Museum Staff Dr. Voss")
+				.operationId("museum_staff_dr_voss").x(450).y(580).build());
+
+		nodes.add(Node.builder().id("security_system_guard").type(NodeType.SYSTEM).label("Security Guard")
+				.operationId("security_system_guard").x(450).y(700).build());
+
+		// Edges from intake to tools
+		edges.add(Edge.builder().id("e-1").source("orchestration-intake").target("detective_sherlock_holmes").build());
+		edges.add(Edge.builder().id("e-2").source("orchestration-intake").target("investigator_dr_watson").build());
+		edges.add(Edge.builder().id("e-3").source("orchestration-intake").target("museum_staff_marco").build());
+		edges.add(Edge.builder().id("e-4").source("orchestration-intake").target("museum_staff_lena").build());
+		edges.add(Edge.builder().id("e-5").source("orchestration-intake").target("museum_staff_dr_voss").build());
+		edges.add(Edge.builder().id("e-6").source("orchestration-intake").target("security_system_guard").build());
+
+		// Edges from tools to output
+		edges.add(Edge.builder().id("e-7").source("detective_sherlock_holmes").target("orchestration-output").build());
+		edges.add(Edge.builder().id("e-8").source("investigator_dr_watson").target("orchestration-output").build());
+		edges.add(Edge.builder().id("e-9").source("museum_staff_marco").target("orchestration-output").build());
+		edges.add(Edge.builder().id("e-10").source("museum_staff_lena").target("orchestration-output").build());
+		edges.add(Edge.builder().id("e-11").source("museum_staff_dr_voss").target("orchestration-output").build());
+		edges.add(Edge.builder().id("e-12").source("security_system_guard").target("orchestration-output").build());
 
 		// 3. Output Node
 		nodes.add(Node.builder().id("orchestration-output").type(NodeType.DATA_PRODUCT).stereotype("<<output>>")
