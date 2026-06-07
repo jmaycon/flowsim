@@ -63,6 +63,7 @@ public class OrchestrationService {
 				""";
 	}
 
+	@Async
 	public String process(InvestigationRequest request) {
 		log.info("Starting investigation process for: {}", request);
 

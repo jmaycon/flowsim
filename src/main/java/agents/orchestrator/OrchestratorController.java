@@ -30,7 +30,8 @@ public class OrchestratorController {
 	@PostMapping
 	@Operation(summary = "Orchestrate case investigation", operationId = OPERATION_ID)
 	public String investigate(@RequestBody InvestigationRequest request) {
-		return service.process(request);
+		service.process(request);
+		return "Started investigation: " + request.question();
 	}
 
 	@GetMapping("/tools")
