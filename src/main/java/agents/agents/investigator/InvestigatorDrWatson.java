@@ -34,7 +34,9 @@ class InvestigatorDrWatson {
 				? "default-session"
 				: conversationId;
 		log.info("question={}, conversation-id={}", question, activeConversationId);
-		return Mono.fromSupplier(() -> chat.getObject().prompt().system(persona).user(question)
-				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, activeConversationId)).call().content());
+		return Mono
+				.fromSupplier(() -> chat.getObject().prompt().system(persona).user(question)
+						.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, activeConversationId)).call().content())
+				.subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
 	}
 }

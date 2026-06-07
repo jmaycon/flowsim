@@ -74,7 +74,7 @@ public class OrchestratorFlowTopology implements FlowTopologyProvider {
 		}
 
 		// 3. Output Node
-		nodes.add(Node.builder().id("orchestration-output").type(NodeType.DATA_PRODUCT).stereotype("<<data product>>")
+		nodes.add(Node.builder().id("orchestration-output").type(NodeType.DATA_PRODUCT).stereotype("<<output>>")
 				.label("Deduction Result").x(800).y(300).build());
 
 		return FlowDefinition.builder().nodes(nodes).edges(edges).build();

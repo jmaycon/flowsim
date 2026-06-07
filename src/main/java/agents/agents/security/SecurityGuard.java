@@ -65,6 +65,6 @@ class SecurityGuard {
 					.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, activeConversationId)).call().content();
 			log.info("Answer: {}", answer);
 			return answer;
-		});
+		}).subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
 	}
 }

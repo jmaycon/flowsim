@@ -48,7 +48,7 @@ public class MuseumStaff {
 					.content();
 			log.info("Answer: {}", answer);
 			return answer;
-		});
+		}).subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
 	}
 
 	@McpTool(name = "museum_staff_lena", description = "Lena museum staff answers to interrogatory questions, Front Hall Supervisor.")
