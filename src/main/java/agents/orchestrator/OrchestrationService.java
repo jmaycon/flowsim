@@ -2,7 +2,13 @@ package agents.orchestrator;
 
 import agents.model.AiMessageEvent;
 import agents.orchestrator.event.DeductionCompletedEvent;
+import agents.orchestrator.event.DrWatsonToolEvent;
 import agents.orchestrator.event.InvestigationStartedEvent;
+import agents.orchestrator.event.MuseumDrVossToolEvent;
+import agents.orchestrator.event.MuseumLenaToolEvent;
+import agents.orchestrator.event.MuseumMarcoToolEvent;
+import agents.orchestrator.event.SecurityGuardToolEvent;
+import agents.orchestrator.event.SherlockHolmesToolEvent;
 import agents.orchestrator.event.ToolExecutionEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -179,22 +185,22 @@ public class OrchestrationService {
 		Object toolEvent = null;
 		switch (toolName) {
 			case "detective_sherlock_holmes" :
-				toolEvent = new agents.orchestrator.event.SherlockHolmesToolEvent(res);
+				toolEvent = new SherlockHolmesToolEvent(res);
 				break;
 			case "investigator_dr_watson" :
-				toolEvent = new agents.orchestrator.event.DrWatsonToolEvent(res);
+				toolEvent = new DrWatsonToolEvent(res);
 				break;
 			case "museum_staff_marco" :
-				toolEvent = new agents.orchestrator.event.MuseumMarcoToolEvent(res);
+				toolEvent = new MuseumMarcoToolEvent(res);
 				break;
 			case "museum_staff_lena" :
-				toolEvent = new agents.orchestrator.event.MuseumLenaToolEvent(res);
+				toolEvent = new MuseumLenaToolEvent(res);
 				break;
 			case "museum_staff_dr_voss" :
-				toolEvent = new agents.orchestrator.event.MuseumDrVossToolEvent(res);
+				toolEvent = new MuseumDrVossToolEvent(res);
 				break;
 			case "security_system_guard" :
-				toolEvent = new agents.orchestrator.event.SecurityGuardToolEvent(res);
+				toolEvent = new SecurityGuardToolEvent(res);
 				break;
 			default :
 				log.warn("Unknown tool name: {}, no explicit event mapped", toolName);
@@ -207,37 +213,37 @@ public class OrchestrationService {
 
 	@EventListener
 	@Async
-	public void onSherlockHolmesTool(agents.orchestrator.event.SherlockHolmesToolEvent event) {
+	public void onSherlockHolmesTool(SherlockHolmesToolEvent event) {
 		log.info("Tool event intercepted: {}", event.nodeId());
 	}
 
 	@EventListener
 	@Async
-	public void onDrWatsonTool(agents.orchestrator.event.DrWatsonToolEvent event) {
+	public void onDrWatsonTool(DrWatsonToolEvent event) {
 		log.info("Tool event intercepted: {}", event.nodeId());
 	}
 
 	@EventListener
 	@Async
-	public void onMuseumMarcoTool(agents.orchestrator.event.MuseumMarcoToolEvent event) {
+	public void onMuseumMarcoTool(MuseumMarcoToolEvent event) {
 		log.info("Tool event intercepted: {}", event.nodeId());
 	}
 
 	@EventListener
 	@Async
-	public void onMuseumLenaTool(agents.orchestrator.event.MuseumLenaToolEvent event) {
+	public void onMuseumLenaTool(MuseumLenaToolEvent event) {
 		log.info("Tool event intercepted: {}", event.nodeId());
 	}
 
 	@EventListener
 	@Async
-	public void onMuseumDrVossTool(agents.orchestrator.event.MuseumDrVossToolEvent event) {
+	public void onMuseumDrVossTool(MuseumDrVossToolEvent event) {
 		log.info("Tool event intercepted: {}", event.nodeId());
 	}
 
 	@EventListener
 	@Async
-	public void onSecurityGuardTool(agents.orchestrator.event.SecurityGuardToolEvent event) {
+	public void onSecurityGuardTool(SecurityGuardToolEvent event) {
 		log.info("Tool event intercepted: {}", event.nodeId());
 	}
 
