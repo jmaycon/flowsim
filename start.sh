@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # start.sh
-# Automates launching all Flowsim microservices and the React UI in parallel.
+# Automates launching Flowsim services with interactive startup options.
 
 # Trap EXIT signal to automatically kill all background processes started by this script when it exits (e.g. via Ctrl+C)
 trap "echo -e '\nStopping all services...'; kill 0" EXIT
@@ -17,6 +17,51 @@ wait_port() {
   echo "  [+] $name is ready!"
 }
 
+# Service start helpers
+start_detective() {
+  echo "Starting Detective (Port 30010)..."
+  mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.detective.DetectiveAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=detective" > detective.log 2>&1 &
+  started_detective=1
+}
+
+start_investigator() {
+  echo "Starting Investigator (Port 30011)..."
+  mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.investigator.InvestigatorAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=investigator" > investigator.log 2>&1 &
+  started_investigator=1
+}
+
+start_museum_staff() {
+  echo "Starting Museum Staff (Port 30012)..."
+  mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.museum.staff.MuseumStaffAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=museum-staff" > museum.log 2>&1 &
+  started_museum_staff=1
+}
+
+start_security() {
+  echo "Starting Security Guard (Port 30013)..."
+  mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.security.SecuritySystemAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=security" > security.log 2>&1 &
+  started_security=1
+}
+
+start_orchestrator() {
+  echo "Starting Orchestrator (Port 8080)..."
+  mvn spring-boot:run "-Dspring-boot.run.main-class=agents.orchestrator.OrchestratorApplication" "-Dspring-boot.run.arguments=--spring.profiles.active=orchestrator" > orchestrator.log 2>&1 &
+  started_orchestrator=1
+}
+
+start_ui() {
+  echo "Starting Flow Simulator UI (Port 3000)..."
+  npm start --prefix ui > ui.log 2>&1 &
+  started_ui=1
+}
+
+# Track started services
+started_detective=0
+started_investigator=0
+started_museum_staff=0
+started_security=0
+started_orchestrator=0
+started_ui=0
+
 echo "========================================================="
 echo "         Flowsim Services Startup Orchestrator           "
 echo "========================================================="
@@ -29,43 +74,83 @@ fi
 echo "Compilation successful!"
 echo "========================================================="
 
-echo "Starting all services concurrently in the background..."
-
-# 1. Investigator (Port 30011)
-mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.investigator.InvestigatorAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=investigator" > investigator.log 2>&1 &
-
-# 2. Museum Staff (Port 30012)
-mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.museum.staff.MuseumStaffAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=museum-staff" > museum.log 2>&1 &
-
-# 3. Security Guard (Port 30013)
-mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.security.SecuritySystemAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=security" > security.log 2>&1 &
-
-# 4. Detective (Port 30010)
-mvn spring-boot:run "-Dspring-boot.run.main-class=agents.agents.detective.DetectiveAgent" "-Dspring-boot.run.arguments=--spring.profiles.active=detective" > detective.log 2>&1 &
-
-# 5. Orchestrator (Port 8080)
-mvn spring-boot:run "-Dspring-boot.run.main-class=agents.orchestrator.OrchestratorApplication" "-Dspring-boot.run.arguments=--spring.profiles.active=orchestrator" > orchestrator.log 2>&1 &
-
-# 6. Flow Simulator UI (Port 3000)
-npm start --prefix ui > ui.log 2>&1 &
-
-echo "========================================================="
-# Wait for all services to be up and running
-wait_port "Investigator" 30011
-wait_port "Museum Staff" 30012
-wait_port "Security Guard" 30013
-wait_port "Detective" 30010
-wait_port "Orchestrator" 8080
-wait_port "Flow Simulator UI" 3000
-
-echo "========================================================="
-echo -e "\033[0;32mAll services and UI started successfully!\033[0m"
+echo "Choose services to start:"
+echo "1) Start All (Orchestrator, UI, and all MCP Agents)"
+echo "2) Start Orchestrator & UI Only (resilient mode)"
+echo "3) Start MCP Agents Only"
+echo "4) Custom Select Services"
+echo "5) Exit"
 echo "---------------------------------------------------------"
-echo -e "   Orchestrator Dashboard URL:  \033[0;36mhttp://localhost:8080\033[0m"
-echo -e "   Flow Simulator UI URL:       \033[0;36mhttp://localhost:3000\033[0m"
+read -p "Select option [1-5]: " option
+echo "========================================================="
+
+case $option in
+  1)
+    start_investigator
+    start_museum_staff
+    start_security
+    start_detective
+    start_orchestrator
+    start_ui
+    ;;
+  2)
+    start_orchestrator
+    start_ui
+    ;;
+  3)
+    start_investigator
+    start_museum_staff
+    start_security
+    start_detective
+    ;;
+  4)
+    echo "Custom Service Selection:"
+    echo "1) Detective (Sherlock Holmes)"
+    echo "2) Investigator (Dr. Watson)"
+    echo "3) Museum Staff (Marco, Lena, Voss)"
+    echo "4) Security Guard"
+    echo "5) Orchestrator"
+    echo "6) React UI"
+    read -p "Enter numbers to start, separated by commas (e.g., 1,2,5): " custom_options
+    echo "---------------------------------------------------------"
+    IFS=',' read -ra ADDR <<< "$custom_options"
+    for i in "${ADDR[@]}"; do
+      # Remove leading/trailing spaces
+      i=$(echo "$i" | xargs)
+      case $i in
+        1) start_detective ;;
+        2) start_investigator ;;
+        3) start_museum_staff ;;
+        4) start_security ;;
+        5) start_orchestrator ;;
+        6) start_ui ;;
+        *) echo "Warning: Unknown option '$i' skipped." ;;
+      esac
+    done
+    ;;
+  *)
+    echo "Exiting."
+    exit 0
+    ;;
+esac
+
+echo "========================================================="
+# Wait for the started services to be up and running
+[ $started_detective -eq 1 ] && wait_port "Detective" 30010
+[ $started_investigator -eq 1 ] && wait_port "Investigator" 30011
+[ $started_museum_staff -eq 1 ] && wait_port "Museum Staff" 30012
+[ $started_security -eq 1 ] && wait_port "Security Guard" 30013
+[ $started_orchestrator -eq 1 ] && wait_port "Orchestrator" 8080
+[ $started_ui -eq 1 ] && wait_port "Flow Simulator UI" 3000
+
+echo "========================================================="
+echo -e "\033[0;32mSelected services started successfully!\033[0m"
+echo "---------------------------------------------------------"
+[ $started_orchestrator -eq 1 ] && echo -e "   Orchestrator Dashboard URL:  \033[0;36mhttp://localhost:8080\033[0m"
+[ $started_ui -eq 1 ]           && echo -e "   Flow Simulator UI URL:       \033[0;36mhttp://localhost:3000\033[0m"
 echo "---------------------------------------------------------"
 echo "Logs are written to: *.log"
-echo "Press Ctrl+C to stop all services."
+echo "Press Ctrl+C to stop all running services."
 
 # Wait indefinitely for signal
 while true; do
