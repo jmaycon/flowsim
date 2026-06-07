@@ -129,6 +129,8 @@ spring:
 # =========================
 ---
 server.port: 8080
+flowsim:
+  flow-path: /flow
 spring:
   main:
     web-application-type: servlet

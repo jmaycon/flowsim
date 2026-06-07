@@ -6,7 +6,7 @@ import flowsim.framework.exception.FlowTransitionException;
 import flowsim.framework.model.FlowDefinition;
 import flowsim.framework.model.Node;
 import flowsim.framework.model.NodeType;
-import flowsim.app.product.FlowTopology;
+import flowsim.framework.FlowTopologyProvider;
 import flowsim.framework.service.FlowInvoker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 @EnableAsync
 public class SimulationEngine {
 
-	private final FlowTopology flowTopology;
+	private final FlowTopologyProvider flowTopology;
 	private final FlowInvoker invoker;
 
 	@EventListener

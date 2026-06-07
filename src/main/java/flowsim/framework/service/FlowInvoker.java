@@ -1,6 +1,6 @@
 package flowsim.framework.service;
 
-import flowsim.app.product.FlowTopology;
+import flowsim.framework.FlowTopologyProvider;
 import flowsim.framework.event.SystemActionCompletedEvent;
 import flowsim.framework.event.SystemActionStartedEvent;
 import flowsim.framework.model.Edge;
@@ -25,7 +25,7 @@ import static flowsim.framework.engine.ProcessingUtils.convertToResultMap;
 public class FlowInvoker {
 
 	private final ApplicationEventPublisher eventPublisher;
-	private final FlowTopology flowTopology;
+	private final FlowTopologyProvider flowTopology;
 	private final RestClient restClient;
 
 	/**

@@ -1,6 +1,6 @@
 package flowsim.framework.service;
 
-import flowsim.app.product.FlowTopology;
+import flowsim.framework.FlowTopologyProvider;
 import flowsim.framework.model.DisplayType;
 import flowsim.framework.event.FlowEvent;
 import flowsim.framework.event.ManualActionResultEvent;
@@ -23,7 +23,7 @@ import java.util.Map;
 public class FlowEventListener {
 
 	private final WebSocketService webSocketService;
-	private final FlowTopology flowTopology;
+	private final FlowTopologyProvider flowTopology;
 
 	@EventListener
 	public void handleStartEvent(FlowEvent.StartEvent start) {

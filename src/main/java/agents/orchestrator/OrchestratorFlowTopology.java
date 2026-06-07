@@ -1,5 +1,6 @@
-package flowsim.app.product;
+package agents.orchestrator;
 
+import flowsim.framework.FlowTopologyProvider;
 import flowsim.framework.model.Edge;
 import flowsim.framework.model.FlowDefinition;
 import flowsim.framework.model.Node;
@@ -7,6 +8,7 @@ import flowsim.framework.model.NodeType;
 import org.springframework.ai.mcp.AsyncMcpToolCallbackProvider;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -14,17 +16,24 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * Orchestrator implementation of the FlowTopologyProvider. Defines the flow
+ * topology dynamically based on available tools.
+ */
 @Component
-public class FlowTopology {
+@Profile("orchestrator")
+public class OrchestratorFlowTopology implements FlowTopologyProvider {
 
 	private final ObjectProvider<ToolCallback> locals;
 	private final ObjectProvider<AsyncMcpToolCallbackProvider> mcpProvider;
 
-	public FlowTopology(ObjectProvider<ToolCallback> locals, ObjectProvider<AsyncMcpToolCallbackProvider> mcpProvider) {
+	public OrchestratorFlowTopology(ObjectProvider<ToolCallback> locals,
+			ObjectProvider<AsyncMcpToolCallbackProvider> mcpProvider) {
 		this.locals = locals;
 		this.mcpProvider = mcpProvider;
 	}
 
+	@Override
 	public FlowDefinition getFlowDefinition() {
 		AtomicInteger edgeCounter = new AtomicInteger(0);
 

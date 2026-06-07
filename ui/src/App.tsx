@@ -21,6 +21,7 @@ import DataProductNode from './framework/components/DataProductNode';
 import EventNode from './framework/components/EventNode';
 
 const API_BASE_URL = 'http://localhost:8080';
+const FLOW_PATH = process.env.REACT_APP_FLOW_PATH || '/flow';
 
 const App: React.FC = () => {
   const [nodes, setNodes] = useState<FlowNode[]>([]);
@@ -83,7 +84,7 @@ const App: React.FC = () => {
 
   const fetchFlow = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/flow`);
+      const response = await axios.get(`${API_BASE_URL}${FLOW_PATH}`);
       const { nodes: backendNodes, edges: backendEdges } = response.data;
 
       const flowNodes: FlowNode[] = backendNodes.map((node: any) => ({
