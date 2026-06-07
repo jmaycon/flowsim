@@ -4,6 +4,8 @@
 # Automates launching Flowsim services with interactive startup options.
 
 # Trap EXIT signal to automatically kill all background processes started by this script when it exits (e.g. via Ctrl+C)
+echo "Cleaning existing log files..."
+rm -f *.log
 trap "echo -e '\nStopping all services...'; kill 0" EXIT
 
 # Function to wait for a port to be listening
