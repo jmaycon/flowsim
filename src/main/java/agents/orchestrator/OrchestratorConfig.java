@@ -64,13 +64,6 @@ public class OrchestratorConfig {
 				var transport = WebClientStreamableHttpTransport.builder(WebClient.builder()).endpoint(url).build();
 				var client = McpClient.async(transport).build();
 
-				client.initialize()
-						.doOnSuccess(v -> log.info("Successfully initialized MCP client connection: {}", name))
-						.doOnError(e -> log.warn(
-								"Failed to initialize MCP client connection (will retry/degrade gracefully): {} - {}",
-								name, e.getMessage()))
-						.subscribe(); // Connect asynchronously
-
 				clients.add(client);
 			}
 		}
@@ -127,13 +120,16 @@ public class OrchestratorConfig {
 						if (!client.isInitialized()) {
 							if (initializingClients.add(client)) {
 								log.warn("MCP client is not initialized. Retrying connection in background...");
-								client.initialize().doOnSuccess(v -> {
+								client.initialize().subscribe(v -> {
 									log.info("Successfully initialized MCP client connection");
 									initializingClients.remove(client);
-								}).doOnError(e -> {
+									synchronized (this) {
+										cachedCallbacks = null;
+									}
+								}, e -> {
 									log.warn("Failed to initialize MCP client connection: {}", e.getMessage());
 									initializingClients.remove(client);
-								}).subscribe();
+								});
 							} else {
 								log.debug("MCP client connection initialization is already in progress");
 							}

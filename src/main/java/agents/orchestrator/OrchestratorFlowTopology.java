@@ -29,9 +29,13 @@ public class OrchestratorFlowTopology implements FlowTopologyProvider {
 		List<Node> nodes = new ArrayList<>();
 		List<Edge> edges = new ArrayList<>();
 
-		// 1. Manual Intake Node
-		nodes.add(Node.builder().id("orchestration-intake").type(NodeType.MANUAL).label("Orchestration Intake")
-				.operationId("orchestrationIntake").x(100).y(300).apiUrl("/api/orchestrator").build());
+		// 1. User Input Node
+		nodes.add(Node.builder().id("user-input").type(NodeType.MANUAL).label("User Input").operationId("userInput")
+				.x(100).y(300).apiUrl("/api/orchestrator").build());
+
+		// 1.5. Thinking Node
+		nodes.add(Node.builder().id("thinking").type(NodeType.SYSTEM).label("Thinking").operationId("thinking").x(100)
+				.y(100).build());
 
 		// 2. Tool Nodes (Explicitly mapped)
 		nodes.add(Node.builder().id("detective_sherlock_holmes").type(NodeType.SYSTEM)
@@ -52,13 +56,13 @@ public class OrchestratorFlowTopology implements FlowTopologyProvider {
 		nodes.add(Node.builder().id("security_system_guard").type(NodeType.SYSTEM).label("Security Guard")
 				.operationId("security_system_guard").x(450).y(700).build());
 
-		// Edges from intake to tools
-		edges.add(Edge.builder().id("e-1").source("orchestration-intake").target("detective_sherlock_holmes").build());
-		edges.add(Edge.builder().id("e-2").source("orchestration-intake").target("investigator_dr_watson").build());
-		edges.add(Edge.builder().id("e-3").source("orchestration-intake").target("museum_staff_marco").build());
-		edges.add(Edge.builder().id("e-4").source("orchestration-intake").target("museum_staff_lena").build());
-		edges.add(Edge.builder().id("e-5").source("orchestration-intake").target("museum_staff_dr_voss").build());
-		edges.add(Edge.builder().id("e-6").source("orchestration-intake").target("security_system_guard").build());
+		// Edges from user input to tools
+		edges.add(Edge.builder().id("e-1").source("user-input").target("detective_sherlock_holmes").build());
+		edges.add(Edge.builder().id("e-2").source("user-input").target("investigator_dr_watson").build());
+		edges.add(Edge.builder().id("e-3").source("user-input").target("museum_staff_marco").build());
+		edges.add(Edge.builder().id("e-4").source("user-input").target("museum_staff_lena").build());
+		edges.add(Edge.builder().id("e-5").source("user-input").target("museum_staff_dr_voss").build());
+		edges.add(Edge.builder().id("e-6").source("user-input").target("security_system_guard").build());
 
 		// Edges from tools to output
 		edges.add(Edge.builder().id("e-7").source("detective_sherlock_holmes").target("orchestration-output").build());
@@ -67,6 +71,9 @@ public class OrchestratorFlowTopology implements FlowTopologyProvider {
 		edges.add(Edge.builder().id("e-10").source("museum_staff_lena").target("orchestration-output").build());
 		edges.add(Edge.builder().id("e-11").source("museum_staff_dr_voss").target("orchestration-output").build());
 		edges.add(Edge.builder().id("e-12").source("security_system_guard").target("orchestration-output").build());
+
+		// Edges for thinking node
+		edges.add(Edge.builder().id("e-13").source("user-input").target("thinking").build());
 
 		// 3. Output Node
 		nodes.add(Node.builder().id("orchestration-output").type(NodeType.DATA_PRODUCT).stereotype("<<output>>")

@@ -63,49 +63,45 @@ echo "========================================================="
 echo "         Flowsim Services Startup Orchestrator           "
 echo "========================================================="
 echo "Choose services to start:"
-echo "1) all"
+echo "1) all [Default]"
 echo "2) mcp + flow sim uiagents"
 echo "3) Flowsim react UI only"
 echo "4) Exit"
 echo "---------------------------------------------------------"
-read -p "Select option(s) [1-4, separated by commas]: " options
+read -p "Select option [1-4, default: 1]: " option
+option=${option:-1}
 echo "========================================================="
 
-# Split options by comma
-IFS=',' read -ra ADDR <<< "$options"
-for opt in "${ADDR[@]}"; do
-  # Remove leading/trailing spaces
-  opt=$(echo "$opt" | xargs)
-  case $opt in
-    1)
-      started_ui=1
-      started_investigator=1
-      started_museum_staff=1
-      started_security=1
-      started_detective=1
-      started_orchestrator=1
-      requires_compilation=1
-      ;;
-    2)
-      started_ui=1
-      started_investigator=1
-      started_museum_staff=1
-      started_security=1
-      started_detective=1
-      requires_compilation=1
-      ;;
-    3)
-      started_ui=1
-      ;;
-    4)
-      echo "Exiting."
-      exit 0
-      ;;
-    *)
-      echo "Warning: Unknown option '$opt' skipped."
-      ;;
-  esac
-done
+option=$(echo "$option" | xargs)
+case $option in
+  1)
+    started_ui=1
+    started_investigator=1
+    started_museum_staff=1
+    started_security=1
+    started_detective=1
+    started_orchestrator=1
+    requires_compilation=1
+    ;;
+  2)
+    started_ui=1
+    started_investigator=1
+    started_museum_staff=1
+    started_security=1
+    started_detective=1
+    requires_compilation=1
+    ;;
+  3)
+    started_ui=1
+    ;;
+  4)
+    echo "Exiting."
+    exit 0
+    ;;
+  *)
+    echo "Warning: Unknown option '$option' skipped."
+    ;;
+esac
 
 # If no services were selected, exit
 if [ $started_detective -eq 0 ] && [ $started_investigator -eq 0 ] && [ $started_museum_staff -eq 0 ] && [ $started_security -eq 0 ] && [ $started_orchestrator -eq 0 ] && [ $started_ui -eq 0 ]; then

@@ -19,7 +19,7 @@ import java.util.List;
 public class OrchestratorController {
 
 	public static final String ENDPOINT = "/api/orchestrator";
-	public static final String OPERATION_ID = "orchestrationIntake";
+	public static final String OPERATION_ID = "userInput";
 
 	private final OrchestrationService service;
 	private final ToolRegistryStore toolRegistryStore;

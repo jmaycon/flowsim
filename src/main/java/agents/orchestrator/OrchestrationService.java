@@ -9,7 +9,7 @@ import agents.orchestrator.event.MuseumLenaToolEvent;
 import agents.orchestrator.event.MuseumMarcoToolEvent;
 import agents.orchestrator.event.SecurityGuardToolEvent;
 import agents.orchestrator.event.SherlockHolmesToolEvent;
-import agents.orchestrator.event.ToolExecutionEvent;
+import agents.orchestrator.event.ThinkingEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -176,42 +176,6 @@ public class OrchestrationService {
 	}
 
 	@EventListener
-	public void onToolExecution(ToolExecutionEvent event) {
-		log.info("Flow event intercepted for node: {}", event.nodeId());
-		String res = event.getExecution().get();
-		event.setResult(res);
-
-		String toolName = event.getToolName();
-		Object toolEvent = null;
-		switch (toolName) {
-			case "detective_sherlock_holmes" :
-				toolEvent = new SherlockHolmesToolEvent(res);
-				break;
-			case "investigator_dr_watson" :
-				toolEvent = new DrWatsonToolEvent(res);
-				break;
-			case "museum_staff_marco" :
-				toolEvent = new MuseumMarcoToolEvent(res);
-				break;
-			case "museum_staff_lena" :
-				toolEvent = new MuseumLenaToolEvent(res);
-				break;
-			case "museum_staff_dr_voss" :
-				toolEvent = new MuseumDrVossToolEvent(res);
-				break;
-			case "security_system_guard" :
-				toolEvent = new SecurityGuardToolEvent(res);
-				break;
-			default :
-				log.warn("Unknown tool name: {}, no explicit event mapped", toolName);
-		}
-
-		if (toolEvent != null) {
-			eventPublisher.publishEvent(toolEvent);
-		}
-	}
-
-	@EventListener
 	@Async
 	public void onSherlockHolmesTool(SherlockHolmesToolEvent event) {
 		log.info("Tool event intercepted: {}", event.nodeId());
@@ -253,14 +217,21 @@ public class OrchestrationService {
 		log.info("Flow event intercepted for node: {}", event.nodeId());
 	}
 
+	@EventListener
+	@Async
+	public void onThinking(ThinkingEvent event) {
+		log.info("Thinking event intercepted: {}", event.nodeId());
+	}
+
 	@RequiredArgsConstructor
 	public static class OutputTool {
 		private final ApplicationEventPublisher eventPublisher;
 
 		@Tool(name = "output_tool", description = "Use this tool to communicate feedback or intermediate steps or responses you have obtained.")
-		public void marcoAnswer(@ToolParam(description = "Text human readable") String text) {
+		public void answer(@ToolParam(description = "Text human readable") String text) {
 			log.info("Orchestrator output tool feedback: {}", text);
 			eventPublisher.publishEvent(new AiMessageEvent(this, "\n[Feedback] " + text + "\n", false));
+			eventPublisher.publishEvent(new ThinkingEvent(text));
 		}
 	}
 }

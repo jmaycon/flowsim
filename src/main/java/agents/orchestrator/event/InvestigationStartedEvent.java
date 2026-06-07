@@ -13,7 +13,7 @@ public record InvestigationStartedEvent(String question) implements FlowEvent {
 
 	@Override
 	public String nodeId() {
-		return "orchestration-intake";
+		return "user-input";
 	}
 
 	@Override
