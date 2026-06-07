@@ -127,12 +127,7 @@ case $option in
     ;;
 esac
 
-# 1. Start React UI first (if selected) to load instantly
-if [ $started_ui -eq 1 ]; then
-  start_ui
-fi
-
-# 2. Compile Java project if needed
+# 1. Compile Java project if needed
 if [ $requires_compilation -eq 1 ]; then
   echo "Compiling Spring Boot project..."
   mvn compile
@@ -144,21 +139,26 @@ if [ $requires_compilation -eq 1 ]; then
   echo "========================================================="
 fi
 
-# 3. Start selected Java services concurrently
+# 2. Start selected Java services concurrently
 [ $started_investigator -eq 1 ] && start_investigator
 [ $started_museum_staff -eq 1 ] && start_museum_staff
 [ $started_security -eq 1 ] && start_security
 [ $started_detective -eq 1 ] && start_detective
 [ $started_orchestrator -eq 1 ] && start_orchestrator
 
+# 3. Start React UI last (if selected)
+if [ $started_ui -eq 1 ]; then
+  start_ui
+fi
+
 echo "========================================================="
 # Wait for the started services to be up and running
-[ $started_ui -eq 1 ]           && wait_port "Flow Simulator UI" 3000
 [ $started_detective -eq 1 ] && wait_port "Detective" 30010
 [ $started_investigator -eq 1 ] && wait_port "Investigator" 30011
 [ $started_museum_staff -eq 1 ] && wait_port "Museum Staff" 30012
 [ $started_security -eq 1 ] && wait_port "Security Guard" 30013
 [ $started_orchestrator -eq 1 ] && wait_port "Orchestrator" 8080
+[ $started_ui -eq 1 ]           && wait_port "Flow Simulator UI" 3000
 
 echo "========================================================="
 echo -e "\033[0;32mSelected services started successfully!\033[0m"
