@@ -117,9 +117,9 @@ public class OrchestrationService {
 
 		// Mutate the client to include the local output_tool bean and only enabled
 		// tools
-		var chatClientWithOutput = this.chatClient.mutate()
-				.defaultToolCallbacks(enabledTools.toArray(new ToolCallback[0]))
-				.defaultTools(new OutputTool(eventPublisher)).build();
+		var chatClientWithOutput = this.chatClient.mutate().defaultTools(tools -> tools
+				.callbacks(enabledTools.toArray(new ToolCallback[0])).instances(new OutputTool(eventPublisher)))
+				.build();
 
 		String activeConversationId = (request.conversationId() == null || request.conversationId().isBlank())
 				? "default-session"

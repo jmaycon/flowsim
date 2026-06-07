@@ -63,14 +63,12 @@ echo "========================================================="
 echo "         Flowsim Services Startup Orchestrator           "
 echo "========================================================="
 echo "Choose services to start:"
-echo "1) Start React UI Only (no compilation, UI-only mode)"
-echo "2) Start All (Orchestrator, UI, and all MCP Agents)"
-echo "3) Start Orchestrator & UI Only (resilient mode)"
-echo "4) Start MCP Agents Only"
-echo "5) Custom Select Services"
-echo "6) Exit"
+echo "1) Flowsim react UI only"
+echo "2) mcp + flow sim uiagents"
+echo "3) all"
+echo "4) Exit"
 echo "---------------------------------------------------------"
-read -p "Select option(s) [1-6, separated by commas]: " options
+read -p "Select option(s) [1-4, separated by commas]: " options
 echo "========================================================="
 
 # Split options by comma
@@ -83,51 +81,23 @@ for opt in "${ADDR[@]}"; do
       started_ui=1
       ;;
     2)
+      started_ui=1
       started_investigator=1
       started_museum_staff=1
       started_security=1
       started_detective=1
-      started_orchestrator=1
-      started_ui=1
       requires_compilation=1
       ;;
     3)
-      started_orchestrator=1
       started_ui=1
-      requires_compilation=1
-      ;;
-    4)
       started_investigator=1
       started_museum_staff=1
       started_security=1
       started_detective=1
+      started_orchestrator=1
       requires_compilation=1
       ;;
-    5)
-      echo "Custom Service Selection:"
-      echo "1) Detective (Sherlock Holmes)"
-      echo "2) Investigator (Dr. Watson)"
-      echo "3) Museum Staff (Marco, Lena, Voss)"
-      echo "4) Security Guard"
-      echo "5) Orchestrator"
-      echo "6) React UI"
-      read -p "Enter numbers to start, separated by commas (e.g., 1,2,5): " custom_options
-      echo "---------------------------------------------------------"
-      IFS=',' read -ra ADDR_CUST <<< "$custom_options"
-      for i in "${ADDR_CUST[@]}"; do
-        i=$(echo "$i" | xargs)
-        case $i in
-          1) started_detective=1; requires_compilation=1 ;;
-          2) started_investigator=1; requires_compilation=1 ;;
-          3) started_museum_staff=1; requires_compilation=1 ;;
-          4) started_security=1; requires_compilation=1 ;;
-          5) started_orchestrator=1; requires_compilation=1 ;;
-          6) started_ui=1 ;;
-          *) echo "Warning: Unknown option '$i' skipped." ;;
-        esac
-      done
-      ;;
-    6)
+    4)
       echo "Exiting."
       exit 0
       ;;

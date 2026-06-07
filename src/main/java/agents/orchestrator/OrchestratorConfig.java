@@ -96,8 +96,8 @@ public class OrchestratorConfig {
 		// to avoid depending on MCP servers being online.
 		// Instead, they are resolved dynamically per-request in OrchestrationService.
 
-		return builder.defaultAdvisors(rotatingMemoryAdvisor()).defaultToolCallbacks(all.toArray(new ToolCallback[0]))
-				.build();
+		return builder.defaultAdvisors(rotatingMemoryAdvisor())
+				.defaultTools(tools -> tools.callbacks(all.toArray(new ToolCallback[0]))).build();
 	}
 
 	@Slf4j
