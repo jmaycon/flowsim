@@ -34,6 +34,17 @@ import java.time.Duration;
 @EnableConfigurationProperties(McpSseClientProperties.class)
 public class OrchestratorConfig {
 
+	@Bean(name = "taskExecutor")
+	public org.springframework.core.task.TaskExecutor taskExecutor() {
+		org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor executor = new org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor();
+		executor.setCorePoolSize(5);
+		executor.setMaxPoolSize(10);
+		executor.setQueueCapacity(25);
+		executor.setThreadNamePrefix("orchestrator-async-");
+		executor.initialize();
+		return executor;
+	}
+
 	@Bean
 	Advisor rotatingMemoryAdvisor() {
 		return MessageChatMemoryAdvisor.builder(MessageWindowChatMemory.builder().maxMessages(100).build()).build();

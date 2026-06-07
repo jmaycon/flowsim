@@ -64,7 +64,7 @@ public class OrchestrationService {
 	}
 
 	@Async
-	public String process(InvestigationRequest request) {
+	public void process(InvestigationRequest request) {
 		log.info("Starting investigation process for: {}", request);
 
 		// 1. Publish start of manual intake using Domain Event
@@ -161,8 +161,6 @@ public class OrchestrationService {
 
 		// 3. Publish completion event for the output node using Domain Event
 		eventPublisher.publishEvent(new DeductionCompletedEvent(outcome));
-
-		return outcome;
 	}
 
 	@EventListener
